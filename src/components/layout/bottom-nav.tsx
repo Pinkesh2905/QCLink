@@ -28,7 +28,7 @@ export function BottomNav() {
   const [typing, setTyping] = useState(false);
 
   const isAdmin = user?.Role === 'Admin';
-  const items = visibleNavItems(isAdmin);
+  const items = visibleNavItems(isAdmin, user?.Modules ?? []);
   const tabs = items.filter((i) => i.mobile === 'tab');
   const moreItems = items.filter((i) => i.mobile === 'more');
   const moreActive = moreItems.some((i) => isNavActive(pathname, i.href));

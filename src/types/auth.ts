@@ -22,6 +22,8 @@ export interface SessionUser {
   subscriptionEndDate: string | null;
   /** True once the plan has lapsed: the user may view but not write. */
   readOnly: boolean;
+  /** Codes of the modules this user may use (see src/lib/modules.ts). Admins have all of them. */
+  modules: string[];
 }
 
 /** Shape of the signed-in user sent to client components. */
@@ -34,6 +36,7 @@ export interface ClientSessionUser {
   CompanyName: string | null;
   SubscriptionEndDate: string | null;
   ReadOnly: boolean;
+  Modules: string[];
 }
 
 export function toClientSessionUser(user: SessionUser): ClientSessionUser {
@@ -46,5 +49,6 @@ export function toClientSessionUser(user: SessionUser): ClientSessionUser {
     CompanyName: user.companyName,
     SubscriptionEndDate: user.subscriptionEndDate,
     ReadOnly: user.readOnly,
+    Modules: user.modules,
   };
 }

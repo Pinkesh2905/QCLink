@@ -10,6 +10,7 @@ import { withAuth } from '@/lib/middleware';
 import { query } from '@/lib/db';
 import { isS3Configured, getPresignedDownloadUrl, companyKeyPrefix } from '@/lib/upload';
 import { errorResponse, AppError } from '@/lib/errors';
+import { hasModuleAccess } from '@/lib/modules';
 import type { SessionUser } from '@/types/auth';
 
 /**
@@ -50,6 +51,17 @@ export const GET = withAuth<{ key: string[] }>(async (req: NextRequest, ctx) => 
 
     if (!(await canAccessFile(ctx.user, fileKey))) {
       throw new AppError('File not found', 404);
+    }
+
+    // The folder says which module a file belongs to. Template images may also be seen by modules
+    // that read QC templates (Inspection Reports); invoices only by Inspection Reports itself.
+    if (ctx.user.role !== 'Admin') {
+      if (/(^|\/)invoices\//.test(fileKey) && !hasModuleAccess(ctx.user.modules, 'InspectionReports')) {
+        throw new AppError('File not found', 404);
+      }
+      if (/(^|\/)qc-images\//.test(fileKey) && !hasModuleAccess(ctx.user.modules, 'QCMaster', 'read')) {
+        throw new AppError('File not found', 404);
+      }
     }
 
     if (isS3Configured()) {

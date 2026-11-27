@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { query } from '@/lib/db';
 import { getCurrentUser } from '@/lib/session';
+import { lacksModule } from '@/components/shared/module-gate';
+import { NoModuleAccess } from '@/components/shared/no-module-access';
 import { QCForm } from '@/components/qc-master/qc-form';
 import type {
   QCMasterWithLookups,
@@ -25,6 +27,7 @@ export default async function QCDetailPage({ params }: QCDetailPageProps) {
   const { qcUID } = await params;
   const user = await getCurrentUser();
   if (!user?.companyId) notFound();
+  if (lacksModule(user, 'QCMaster')) return <NoModuleAccess moduleCode="QCMaster" />;
 
   const headers = await query<QCMasterWithLookups>(
     `SELECT q.*, usr.Name AS OwnerName,

@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { query } from '@/lib/db';
 import { getCurrentUser } from '@/lib/session';
+import { lacksModule } from '@/components/shared/module-gate';
+import { NoModuleAccess } from '@/components/shared/no-module-access';
 import { ItemForm } from '@/components/store-master/item-form';
 import type { ItemWithLookups } from '@/types/db';
 
@@ -21,6 +23,7 @@ export default async function ItemDetailPage({ params }: ItemDetailPageProps) {
   const { itemUID } = await params;
   const user = await getCurrentUser();
   if (!user?.companyId) notFound();
+  if (lacksModule(user, 'StoreMaster')) return <NoModuleAccess moduleCode="StoreMaster" />;
 
   const rows = await query<ItemWithLookups>(
     `SELECT i.*, c.CategoryName, u.UOMName, sc.SubCategoryName, usr.Name AS OwnerName

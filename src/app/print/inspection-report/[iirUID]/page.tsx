@@ -3,6 +3,8 @@ import { notFound, redirect } from 'next/navigation';
 import { loadReport, withoutReviewerOnlyParts } from '@/lib/inspection-report';
 import { formatDateIST } from '@/lib/datetime';
 import { getCurrentUser } from '@/lib/session';
+import { lacksModule } from '@/components/shared/module-gate';
+import { NoModuleAccess } from '@/components/shared/no-module-access';
 import { PrintActions } from '@/components/print/print-actions';
 interface IRPrintPageProps {
   params: Promise<{ iirUID: string }>;
@@ -73,6 +75,7 @@ export default async function IRPrintPage({ params }: IRPrintPageProps) {
   const user = await getCurrentUser();
   if (!user) redirect('/login');
   if (!user.companyId) notFound();
+  if (lacksModule(user, 'InspectionReports')) return <NoModuleAccess moduleCode="InspectionReports" />;
 
   const loaded = await loadReport(user.companyId, iirUID);
   if (!loaded) {

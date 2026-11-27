@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { query } from '@/lib/db';
 import { getCurrentUser } from '@/lib/session';
+import { lacksModule } from '@/components/shared/module-gate';
+import { NoModuleAccess } from '@/components/shared/no-module-access';
 import { PrintActions } from '@/components/print/print-actions';
 import { formatDateIST } from '@/lib/datetime';
 import type {
@@ -25,6 +27,7 @@ export default async function QCPrintPage({ params }: QCPrintPageProps) {
   const user = await getCurrentUser();
   if (!user) redirect('/login');
   if (!user.companyId) notFound();
+  if (lacksModule(user, 'QCMaster')) return <NoModuleAccess moduleCode="QCMaster" />;
 
   const headers = await query<QCMasterWithLookups>(
     `SELECT q.*, usr.Name AS OwnerName

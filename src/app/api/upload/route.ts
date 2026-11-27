@@ -7,10 +7,14 @@ import { NextRequest, NextResponse } from 'next/server';
 import { withWriteAuth } from '@/lib/middleware';
 import { saveUploadedFile, type UploadType } from '@/lib/upload';
 import { requireCompanyId } from '@/lib/tenant';
+import { getModule, hasModuleAccess } from '@/lib/modules';
 import { errorResponse, AppError } from '@/lib/errors';
 
 const VALID_TYPES: UploadType[] = ['qc-images', 'invoices'];
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+
+// Which module a kind of upload belongs to
+const UPLOAD_MODULE: Record<UploadType, string> = { 'qc-images': 'QCMaster', invoices: 'InspectionReports' };
 
 export const POST = withWriteAuth(async (req: NextRequest, ctx) => {
   try {
@@ -26,6 +30,14 @@ export const POST = withWriteAuth(async (req: NextRequest, ctx) => {
       throw new AppError(
         `Invalid upload type. Must be one of: ${VALID_TYPES.join(', ')}`,
         400
+      );
+    }
+
+    const moduleCode = UPLOAD_MODULE[type as UploadType];
+    if (ctx.user.role !== 'Admin' && !hasModuleAccess(ctx.user.modules, moduleCode)) {
+      throw new AppError(
+        `You do not have access to ${getModule(moduleCode)?.label ?? 'this module'}. Please contact your Vezapp administrator.`,
+        403
       );
     }
 

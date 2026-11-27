@@ -33,6 +33,7 @@ const TABLES = [
   { label: 'InspectionReports', value: 'InspectionReports' },
   { label: 'InspectionResults', value: 'InspectionResults' },
   { label: 'Employees (Employee Master)', value: 'Employees' },
+  { label: 'CompanyModules (Module access)', value: 'CompanyModules' },
   { label: 'Users', value: 'Users' },
   { label: 'Categories', value: 'Categories' },
   { label: 'UnitOfStock', value: 'UnitOfStock' },

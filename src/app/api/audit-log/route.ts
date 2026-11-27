@@ -8,6 +8,7 @@ import { withAuth } from '@/lib/middleware';
 import { query } from '@/lib/db';
 import { requireCompanyId } from '@/lib/tenant';
 import { errorResponse, AppError } from '@/lib/errors';
+import { hasModuleAccess, moduleForAuditTable } from '@/lib/modules';
 
 // Tables whose per-record history a regular User is allowed to view (matches
 // the History modal on the 3 core module detail pages). Anything broader —
@@ -39,6 +40,14 @@ export const GET = withAuth(async (req: NextRequest, ctx) => {
 
       if (!scopedToOwnRecord) {
         throw new AppError('Admin role required to view this audit data.', 403);
+      }
+
+      // A record's history belongs to its module: no module, no history
+      for (const table of tables) {
+        const owner = moduleForAuditTable(table);
+        if (owner && !hasModuleAccess(ctx.user.modules, owner.code)) {
+          throw new AppError(`You do not have access to ${owner.label}.`, 403);
+        }
       }
     }
 

@@ -9,6 +9,7 @@ import { query } from './db';
 import { verifyJWT, hashToken } from './auth';
 import { APP_CODE } from './plans';
 import { evaluateTenantAccess, USER_WITH_TENANT_SELECT, type TenantRow } from './tenant';
+import { resolveUserModules } from './module-access';
 import type { SessionUser } from '@/types/auth';
 import type { User, UserSession } from '@/types/db';
 
@@ -98,6 +99,9 @@ export async function validateSession(): Promise<SessionUser | null> {
   const access = evaluateTenantAccess(user);
   if (!access.allowed) return null;
 
+  // 3b. Which modules this user may use (company grant, narrowed to picked users)
+  const modules = await resolveUserModules({ userId: user.UserID, role: user.Role, companyId: user.CompanyID });
+
   // 4. Slide the expiry forward (fire and forget — don't block the response)
   query(
     `UPDATE UserSessions SET ExpiresAt = DATE_ADD(NOW(), INTERVAL ? DAY)
@@ -117,6 +121,7 @@ export async function validateSession(): Promise<SessionUser | null> {
     companyName: user.CompanyName,
     subscriptionEndDate: user.SubscriptionEndDate,
     readOnly: access.readOnly,
+    modules,
   };
 }
 

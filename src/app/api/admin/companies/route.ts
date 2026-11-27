@@ -9,6 +9,7 @@ import { withAdmin } from '@/lib/middleware';
 import { query, withTransaction } from '@/lib/db';
 import { writeCreateAudit } from '@/lib/audit';
 import { extendSubscription } from '@/lib/subscriptions';
+import { grantDefaultModules } from '@/lib/module-access';
 import { APP_CODE } from '@/lib/plans';
 import { createCompanySchema } from '@/validators/admin';
 import { errorResponse, validationErrorResponse, AppError } from '@/lib/errors';
@@ -60,6 +61,8 @@ export const POST = withAdmin(async (req: NextRequest, ctx) => {
 
       await writeCreateAudit(conn, newId, 'Companies', String(newId), ctx.user.userId);
       await extendSubscription(conn, { companyId: newId, source: 'Admin', userId: ctx.user.userId });
+      // A new company starts with the standard modules, for all of its users; the admin can change that after
+      await grantDefaultModules(conn, newId, ctx.user.userId);
 
       return newId;
     });

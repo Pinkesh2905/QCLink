@@ -25,21 +25,27 @@ export const GET = withAuth(async (req: NextRequest, ctx) => {
     const itemUID = url.searchParams.get('itemUID') || '';
     const hasDateFilter = /^\d{4}-\d{2}-\d{2}$/.test(startDate) && /^\d{4}-\d{2}-\d{2}$/.test(endDate);
 
+    // Each section belongs to a module; a user only gets the numbers of modules they may use
+    // (Vezapp admins hold all of them). Sections they may not see come back empty.
+    const hasStore = ctx.user.modules.includes('StoreMaster');
+    const hasQC = ctx.user.modules.includes('QCMaster');
+    const hasInspections = ctx.user.modules.includes('InspectionReports');
+
     // 1. Summary Counts
-    const [items] = await query<{ count: number }>(
-      'SELECT COUNT(*) as count FROM Items WHERE CompanyID = ?',
-      [companyId]
-    );
-    const [qc] = await query<{ count: number }>(
-      'SELECT COUNT(*) as count FROM QCMaster WHERE CompanyID = ?',
-      [companyId]
-    );
-    const [inspections] = await query<{ count: number }>(
-      `SELECT COUNT(*) as count FROM InspectionReports
-       WHERE CompanyID = ?
-         AND MONTH(InspectionDate) = MONTH(NOW()) AND YEAR(InspectionDate) = YEAR(NOW())`,
-      [companyId]
-    );
+    const [items] = hasStore
+      ? await query<{ count: number }>('SELECT COUNT(*) as count FROM Items WHERE CompanyID = ?', [companyId])
+      : [];
+    const [qc] = hasQC
+      ? await query<{ count: number }>('SELECT COUNT(*) as count FROM QCMaster WHERE CompanyID = ?', [companyId])
+      : [];
+    const [inspections] = hasInspections
+      ? await query<{ count: number }>(
+          `SELECT COUNT(*) as count FROM InspectionReports
+           WHERE CompanyID = ?
+             AND MONTH(InspectionDate) = MONTH(NOW()) AND YEAR(InspectionDate) = YEAR(NOW())`,
+          [companyId]
+        )
+      : [];
 
     // 2. Inspection Outcomes Trend (Grouped by InspectionDate)
     // Defaults to the trailing 12 weeks; a custom startDate/endDate (and
@@ -59,7 +65,7 @@ export const GET = withAuth(async (req: NextRequest, ctx) => {
     }
     const trendWhere = `WHERE ${trendConditions.join(' AND ')}`;
 
-    const trendRows = await query<{
+    const trendRows = !hasInspections ? [] : await query<{
       periodKey: string;
       periodLabel: string;
       statusName: string;
@@ -126,7 +132,7 @@ export const GET = withAuth(async (req: NextRequest, ctx) => {
       lowStockParams.push(itemUID);
     }
 
-    const lowStockItems = await query<LowStockItem>(
+    const lowStockItems = !hasStore ? [] : await query<LowStockItem>(
       `SELECT
          i.ItemUID,
          i.ItemName,
@@ -144,7 +150,7 @@ export const GET = withAuth(async (req: NextRequest, ctx) => {
     );
 
     // 4. Stock Analytics & Health (Store Master)
-    const stockHealthRows = await query<{
+    const stockHealthRows = !hasStore ? [] : await query<{
       status: 'NotTracked' | 'OutOfStock' | 'LowStock' | 'InStock';
       count: number;
     }>(
@@ -175,7 +181,7 @@ export const GET = withAuth(async (req: NextRequest, ctx) => {
       else if (row.status === 'NotTracked') notTrackedCount = cnt;
     }
 
-    const categoryDistribution = await query<{
+    const categoryDistribution = !hasStore ? [] : await query<{
       categoryName: string;
       itemCount: number;
       totalStock: number;

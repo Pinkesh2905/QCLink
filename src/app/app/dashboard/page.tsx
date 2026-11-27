@@ -152,33 +152,44 @@ export default function DashboardPage() {
 
   const isAdmin = user?.Role === 'Admin';
 
+  // Each section belongs to a module; people only see the ones they have (Vezapp admins have all)
+  const modules = user?.Modules ?? [];
+  const hasStore = modules.includes('StoreMaster');
+  const hasQC = modules.includes('QCMaster');
+  const hasInspections = modules.includes('InspectionReports');
+
   const cards = [
     {
       title: 'Total Items',
       value: data?.totalItems ?? 0,
       icon: <Package className="h-5 w-5" />,
       href: '/app/store-master',
+      module: 'StoreMaster',
     },
     {
       title: 'QC Templates',
       value: data?.totalQCTemplates ?? 0,
       icon: <ClipboardCheck className="h-5 w-5" />,
       href: '/app/qc-master',
+      module: 'QCMaster',
     },
     {
       title: 'Inspections This Month',
       value: data?.inspectionsThisMonth ?? 0,
       icon: <FileText className="h-5 w-5" />,
       href: '/app/inspection-report',
+      module: 'InspectionReports',
     },
     {
       title: 'Low Stock Alerts',
       value: data?.lowStockItems?.length ?? 0,
       icon: <AlertTriangle className="h-5 w-5" />,
       href: '/app/store-master',
+      module: 'StoreMaster',
       attention: (data?.lowStockItems?.length ?? 0) > 0,
     },
   ];
+  const visibleCards = cards.filter((card) => modules.includes(card.module));
 
   const stockHealth = data?.stockAnalytics?.health;
   const totalStockItems = stockHealth?.totalTrackedItems || data?.totalItems || 0;
@@ -199,20 +210,24 @@ export default function DashboardPage() {
             Real-time quality control outcomes, inventory health, and store analytics.
           </p>
         </div>
-        {!user?.ReadOnly && (
+        {!user?.ReadOnly && (hasInspections || hasStore) && (
           <div className="flex items-center gap-2 flex-wrap">
-            <Button asChild size="sm" variant="outline">
-              <Link href="/app/inspection-report/new">
-                <FileText className="mr-1.5 h-4 w-4" />
-                New Inspection
-              </Link>
-            </Button>
-            <Button asChild size="sm">
-              <Link href="/app/store-master/new">
-                <Package className="mr-1.5 h-4 w-4" />
-                New Item
-              </Link>
-            </Button>
+            {hasInspections && (
+              <Button asChild size="sm" variant="outline">
+                <Link href="/app/inspection-report/new">
+                  <FileText className="mr-1.5 h-4 w-4" />
+                  New Inspection
+                </Link>
+              </Button>
+            )}
+            {hasStore && (
+              <Button asChild size="sm">
+                <Link href="/app/store-master/new">
+                  <Package className="mr-1.5 h-4 w-4" />
+                  New Item
+                </Link>
+              </Button>
+            )}
           </div>
         )}
       </div>
@@ -240,7 +255,7 @@ export default function DashboardPage() {
 
       {/* Top 4 Summary Metric Cards */}
       <div className="grid gap-3 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-        {cards.map((card) => (
+        {visibleCards.map((card) => (
           <Link key={card.title} href={card.href} className="group min-w-0">
             <Card className="transition-all hover:border-primary/50 hover:shadow-sm">
               <CardHeader className="flex flex-row items-center justify-between pb-2">
@@ -271,7 +286,19 @@ export default function DashboardPage() {
         ))}
       </div>
 
+      {!hasStore && !hasQC && !hasInspections && (
+        <Card>
+          <CardContent className="py-10 text-center">
+            <p className="text-sm font-medium">No modules are enabled for your account yet</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              Please ask your Vezapp administrator to give you access to the modules you need.
+            </p>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Filters — scope the Inspection Outcomes chart and stock alerts below */}
+      {(hasInspections || hasStore) && (
       <Card className="w-full min-w-0">
         <CardContent className="p-3.5 sm:p-4">
           <div className="flex flex-col lg:flex-row lg:items-end gap-3">
@@ -353,11 +380,13 @@ export default function DashboardPage() {
           </div>
         </CardContent>
       </Card>
+      )}
 
       {/* Main Analytics Grid */}
       <div className="grid gap-6 grid-cols-1 lg:grid-cols-12 min-w-0">
         {/* Inspection Outcomes Trend Chart (7 or 8 cols) */}
         <div className="lg:col-span-7 xl:col-span-8 min-w-0 w-full space-y-6">
+          {hasInspections && (
           <Card className="w-full min-w-0 overflow-hidden">
             <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 gap-2">
               <div className="min-w-0">
@@ -441,8 +470,10 @@ export default function DashboardPage() {
               )}
             </CardContent>
           </Card>
+          )}
 
           {/* Items Below Min Level Table */}
+          {hasStore && (
           <Card className="w-full min-w-0 overflow-hidden">
             <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-3 gap-2">
               <div className="min-w-0">
@@ -525,11 +556,13 @@ export default function DashboardPage() {
               )}
             </CardContent>
           </Card>
+          )}
         </div>
 
         {/* Right Side Column (5 or 4 cols): Stock Analytics & Admin Recent Activity */}
         <div className="lg:col-span-5 xl:col-span-4 min-w-0 w-full space-y-6">
-          {/* Store Master Stock Analytics Card (Visible to all users) */}
+          {/* Store Master Stock Analytics Card (people who have Store Master) */}
+          {hasStore && (
           <Card className="w-full min-w-0 overflow-hidden">
             <CardHeader className="flex flex-row items-center justify-between pb-3">
               <div className="min-w-0">
@@ -683,6 +716,7 @@ export default function DashboardPage() {
               )}
             </CardContent>
           </Card>
+          )}
 
           {/* Recent Activity Feed (ADMIN ONLY) */}
           {isAdmin && (

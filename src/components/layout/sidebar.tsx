@@ -14,7 +14,7 @@ export function Sidebar() {
   const { user, logout } = useSession();
   const pathname = usePathname();
 
-  const items = visibleNavItems(user?.Role === 'Admin');
+  const items = visibleNavItems(user?.Role === 'Admin', user?.Modules ?? []);
 
   return (
     <aside className="hidden md:flex fixed inset-y-0 left-0 z-40 w-64 flex-col border-r bg-sidebar text-sidebar-foreground select-none">

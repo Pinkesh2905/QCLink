@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { validateSession } from './session';
 import { READ_ONLY_MESSAGE } from './tenant';
 import { errorResponse } from './errors';
+import { hasModuleAccess, moduleForApiPath } from './modules';
 import type { SessionUser } from '@/types/auth';
 
 
@@ -20,6 +21,33 @@ async function lookupSession(): Promise<{ user: SessionUser | null } | { failure
   } catch (error) {
     return { failure: errorResponse(error) };
   }
+}
+
+/**
+ * Module access for API calls: a path that belongs to a module (see MODULES in modules.ts) may only
+ * be used by someone who has that module. Reading data a module depends on (the item picker in an
+ * inspection report) is allowed for the modules that need it, but never exporting or writing it.
+ * Vezapp platform admins are never blocked. Paths that belong to no module (lookups, auth,
+ * dashboard…) are not affected here.
+ */
+function moduleDenied(req: NextRequest, user: SessionUser): NextResponse | null {
+  if (user.role === 'Admin') return null;
+  const pathname = req.nextUrl.pathname;
+  const owner = moduleForApiPath(pathname);
+  if (!owner) return null;
+
+  const isRead = req.method === 'GET' || req.method === 'HEAD';
+  const dependencyRead = isRead && !/\/export(\/|$)/.test(pathname);
+  if (hasModuleAccess(user.modules, owner.code, dependencyRead ? 'read' : 'full')) return null;
+
+  return NextResponse.json(
+    {
+      error: `You do not have access to ${owner.label}. Please contact your Vezapp administrator.`,
+      code: 'MODULE_ACCESS_DENIED',
+      module: owner.code,
+    },
+    { status: 403 }
+  );
 }
 
 type RouteContext<T> = {
@@ -52,6 +80,9 @@ export function withAuth<T = any>(handler: RouteHandler<T>) {
       );
     }
 
+    const denied = moduleDenied(req, user);
+    if (denied) return denied;
+
     return handler(req, { ...ctx, user });
   };
 }
@@ -83,6 +114,9 @@ export function withWriteAuth<T = any>(handler: RouteHandler<T>) {
         { status: 403 }
       );
     }
+
+    const denied = moduleDenied(req, user);
+    if (denied) return denied;
 
     if (user.readOnly) {
       return NextResponse.json({ error: READ_ONLY_MESSAGE }, { status: 402 });

@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/table';
 import { PlanStatusBadge } from '@/components/subscription/plan-status-badge';
 import { AddUserDialog } from '@/components/admin/add-user-dialog';
+import { ModuleAccessCard } from '@/components/admin/module-access-card';
 import { formatDateIST, formatDateTimeIST } from '@/lib/datetime';
 import { ArrowLeft, Loader2, Plus, Save, UserPlus } from 'lucide-react';
 import type { SubscriptionSummary } from '@/lib/subscriptions';
@@ -250,6 +251,9 @@ export default function CompanyDetailPage({ params }: { params: Promise<{ compan
           </CardContent>
         )}
       </Card>
+
+      {/* Module access: which modules this company has, for all users or selected users */}
+      <ModuleAccessCard key={data.users.map((u) => u.UserID).join(',')} companyId={companyID} />
 
       {/* Details */}
       <Card>

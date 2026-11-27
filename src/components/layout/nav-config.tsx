@@ -26,23 +26,30 @@ export interface NavItem {
   adminOnly?: boolean;
   /** Only company users (hidden from platform admins) */
   userOnly?: boolean;
+  /** Module code (see src/lib/modules.ts): shown only to people who have that module. Omit for core pages. */
+  module?: string;
   /** On phones: a tab in the bottom bar, or tucked into the "More" sheet */
   mobile: 'tab' | 'more';
 }
 
 export const NAV_ITEMS: NavItem[] = [
   { label: 'Dashboard', shortLabel: 'Dashboard', href: '/app/dashboard', icon: LayoutDashboard, mobile: 'tab' },
-  { label: 'Store Master', shortLabel: 'Store', href: '/app/store-master', icon: Package, mobile: 'tab' },
-  { label: 'Employee Master', shortLabel: 'Employees', href: '/app/employee-master', icon: Users, mobile: 'more' },
-  { label: 'QC Master', shortLabel: 'QC', href: '/app/qc-master', icon: ClipboardCheck, mobile: 'tab' },
-  { label: 'Inspection Report', shortLabel: 'Inspections', href: '/app/inspection-report', icon: FileText, mobile: 'tab' },
+  { label: 'Store Master', shortLabel: 'Store', href: '/app/store-master', icon: Package, module: 'StoreMaster', mobile: 'tab' },
+  { label: 'Employee Master', shortLabel: 'Employees', href: '/app/employee-master', icon: Users, module: 'EmployeeMaster', mobile: 'more' },
+  { label: 'QC Master', shortLabel: 'QC', href: '/app/qc-master', icon: ClipboardCheck, module: 'QCMaster', mobile: 'tab' },
+  { label: 'Inspection Report', shortLabel: 'Inspections', href: '/app/inspection-report', icon: FileText, module: 'InspectionReports', mobile: 'tab' },
   { label: 'Subscription', shortLabel: 'Subscription', href: '/app/subscription', icon: CreditCard, userOnly: true, mobile: 'more' },
   { label: 'Admin Panel', shortLabel: 'Admin', href: '/app/admin/companies', icon: Shield, adminOnly: true, mobile: 'more' },
 ];
 
-/** The items this user may see, in menu order. */
-export function visibleNavItems(isAdmin: boolean): NavItem[] {
-  return NAV_ITEMS.filter((item) => (!item.adminOnly || isAdmin) && (!item.userOnly || !isAdmin));
+/** The items this user may see, in menu order. `modules` is the user's module list (Vezapp admins have them all). */
+export function visibleNavItems(isAdmin: boolean, modules: readonly string[]): NavItem[] {
+  return NAV_ITEMS.filter(
+    (item) =>
+      (!item.adminOnly || isAdmin) &&
+      (!item.userOnly || !isAdmin) &&
+      (!item.module || isAdmin || modules.includes(item.module))
+  );
 }
 
 /** Whether `href` is the section the current page belongs to (a detail page counts for its list). */
