@@ -6,6 +6,10 @@ import {
   Users,
   CreditCard,
   Shield,
+  Cog,
+  ListChecks,
+  CalendarClock,
+  Wrench,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -38,6 +42,10 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Employee Master', shortLabel: 'Employees', href: '/app/employee-master', icon: Users, module: 'EmployeeMaster', mobile: 'more' },
   { label: 'QC Master', shortLabel: 'QC', href: '/app/qc-master', icon: ClipboardCheck, module: 'QCMaster', mobile: 'tab' },
   { label: 'Inspection Report', shortLabel: 'Inspections', href: '/app/inspection-report', icon: FileText, module: 'InspectionReports', mobile: 'tab' },
+  { label: 'Machine Master', shortLabel: 'Machines', href: '/app/machine-master', icon: Cog, module: 'MachineMaster', mobile: 'more' },
+  { label: 'Maintenance Checklist', shortLabel: 'Checklists', href: '/app/maintenance-checklist', icon: ListChecks, module: 'MaintenanceChecklist', mobile: 'more' },
+  { label: 'Maintenance Planning', shortLabel: 'Planning', href: '/app/maintenance-planning', icon: CalendarClock, module: 'MaintenancePlanning', mobile: 'more' },
+  { label: 'Maintenance Reporting', shortLabel: 'Reporting', href: '/app/maintenance-reporting', icon: Wrench, module: 'MaintenanceReporting', mobile: 'more' },
   { label: 'Subscription', shortLabel: 'Subscription', href: '/app/subscription', icon: CreditCard, userOnly: true, mobile: 'more' },
   { label: 'Admin Panel', shortLabel: 'Admin', href: '/app/admin/companies', icon: Shield, adminOnly: true, mobile: 'more' },
 ];

@@ -107,9 +107,9 @@ export async function getCompanyModuleSettings(companyId: number): Promise<Compa
   }
 
   const modules: CompanyModuleSetting[] = MODULES.map((m) => {
-    // Before the tables exist every company has every module (see resolveUserModules)
+    // Before the tables exist every company has the original modules only (see resolveUserModules)
     const row = companyRows.find((r) => r.ModuleCode === m.code);
-    const enabled = tablesReady ? !!row : true;
+    const enabled = tablesReady ? !!row : LEGACY_MODULE_CODES.includes(m.code);
     const mode: ModuleAccessMode = row?.AccessMode === 'SelectedUsers' ? 'SelectedUsers' : 'AllUsers';
     return {
       code: m.code,

@@ -78,14 +78,58 @@ export const MODULES = [
     readDependencies: [],
     defaultForNewCompanies: true,
   },
+  // ---- Maintenance modules: off for everybody until an admin switches them on for a company ----
+  {
+    code: 'MachineMaster',
+    label: 'Machine Master',
+    description: 'Machines with their department, status and criticality',
+    href: '/app/machine-master',
+    apiPrefixes: ['/api/machines'],
+    auditTables: ['MaintMachines'],
+    readDependencies: [],
+    defaultForNewCompanies: false,
+  },
+  {
+    code: 'MaintenanceChecklist',
+    label: 'Maintenance Checklist Master',
+    description: 'Predictive and preventive checklists for each machine',
+    href: '/app/maintenance-checklist',
+    apiPrefixes: ['/api/maintenance-checklists'],
+    auditTables: ['MaintChecklists', 'MaintChecklistPoints'],
+    readDependencies: ['MachineMaster', 'EmployeeMaster'],
+    defaultForNewCompanies: false,
+  },
+  {
+    code: 'MaintenancePlanning',
+    label: 'Maintenance Task Planning',
+    description: 'Plan maintenance tasks for machines and assign them to people',
+    href: '/app/maintenance-planning',
+    apiPrefixes: ['/api/maintenance-plans'],
+    auditTables: ['MaintTaskPlans'],
+    readDependencies: ['MachineMaster', 'EmployeeMaster'],
+    defaultForNewCompanies: false,
+  },
+  {
+    code: 'MaintenanceReporting',
+    label: 'Maintenance Task Reporting',
+    description: 'Report planned maintenance tasks as done, with the spares used',
+    href: '/app/maintenance-reporting',
+    apiPrefixes: ['/api/maintenance-reports'],
+    auditTables: ['MaintTaskReports', 'MaintReportSpares'],
+    readDependencies: ['MaintenancePlanning', 'MachineMaster', 'EmployeeMaster', 'StoreMaster'],
+    defaultForNewCompanies: false,
+  },
 ] as const satisfies readonly ModuleDef[];
 
 export type ModuleCode = (typeof MODULES)[number]['code'];
 
 export const MODULE_CODES: readonly string[] = MODULES.map((m) => m.code);
 
-/** What every company had before module access existed. Used as the fallback if the tables are missing. */
-export const LEGACY_MODULE_CODES: readonly string[] = MODULES.map((m) => m.code);
+/**
+ * What every company had before module access existed. Used as the fallback if the module tables are
+ * missing. Deliberately a fixed list and NOT "all modules": modules added later must stay off in that state.
+ */
+export const LEGACY_MODULE_CODES: readonly string[] = ['StoreMaster', 'QCMaster', 'InspectionReports', 'EmployeeMaster'];
 
 export type ModuleAccessMode = 'AllUsers' | 'SelectedUsers';
 export const MODULE_ACCESS_MODES: readonly ModuleAccessMode[] = ['AllUsers', 'SelectedUsers'];

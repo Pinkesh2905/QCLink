@@ -12,6 +12,8 @@ import type { ItemWithLookups } from '@/types/db';
 interface ItemComboboxProps {
   value: string; // ItemUID
   onSelect: (item: { ItemUID: string; ItemName: string }) => void;
+  /** Optional: also receives the whole item (category, unit …) when one is picked */
+  onSelectFull?: (item: ItemWithLookups) => void;
   disabled?: boolean;
   placeholder?: string;
   className?: string;
@@ -20,6 +22,7 @@ interface ItemComboboxProps {
 export function ItemCombobox({
   value,
   onSelect,
+  onSelectFull,
   disabled = false,
   placeholder = 'Select an item...',
   className,
@@ -128,6 +131,7 @@ export function ItemCombobox({
                 onClick={() => {
                   setSelectedLabel(`${item.ItemName} (${item.ItemUID})`);
                   onSelect({ ItemUID: item.ItemUID, ItemName: item.ItemName });
+                  onSelectFull?.(item);
                   setOpen(false);
                 }}
               >

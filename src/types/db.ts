@@ -297,7 +297,11 @@ export type PermissionModuleName =
   | 'QCSpecifications'
   | 'InspectionReports'
   | 'InspectionResults'
-  | 'Employees';
+  | 'Employees'
+  | 'MaintMachines'
+  | 'MaintChecklists'
+  | 'MaintTaskPlans'
+  | 'MaintTaskReports';
 
 export interface FieldPermission {
   FieldPermissionID: number;
@@ -340,6 +344,114 @@ export interface InspectionReportWithLookups extends InspectionReport {
 
 export interface EmployeeWithOwner extends Employee {
   OwnerName: string;
+}
+
+// ---------------------------------------------------------------------------
+// Maintenance modules (migration 005)
+// ---------------------------------------------------------------------------
+
+export interface MaintMachine {
+  CompanyID: number;
+  MUID: string;            // e.g. "MUID01"
+  MachineName: string;
+  MachineIdNo: string;
+  Make: string | null;
+  Department: string;
+  InstallationDate: string | null;
+  MachineStatus: string;
+  Criticality: string;
+  Remark: string | null;
+  OwnerUserID: number;
+  CreatedAt: Date;
+  UpdatedAt: Date;
+}
+
+/** Machine fields copied onto every record that points at a machine. */
+export interface MachineSnapshot {
+  MUID: string;
+  MachineName: string;
+  MachineIdNo: string;
+  Make: string | null;
+  Department: string;
+}
+
+export interface MaintChecklist extends MachineSnapshot {
+  CompanyID: number;
+  ChecklistUID: string;    // e.g. "CH01"
+  ChecklistType: string;
+  FrequencyDays: number;
+  ChecklistName: string;
+  RefNo: string | null;
+  LastMaintenanceDate: string | null;
+  DueDate: string | null;
+  SupervisorEmployeeUID: string;
+  SupervisorName: string;
+  OwnerUserID: number;
+  CreatedAt: Date;
+  UpdatedAt: Date;
+}
+
+export interface MaintChecklistPoint {
+  PointID: number;
+  CompanyID: number;
+  ChecklistUID: string;
+  SrNo: number;
+  CheckPoint: string;
+  Parameter: string;
+  DefinedValue: string | null;
+  DefinedMin: number | null;
+  DefinedMax: number | null;
+}
+
+export interface MaintTaskPlan extends MachineSnapshot {
+  CompanyID: number;
+  MTPUID: string;          // e.g. "MTP01"
+  PlanDate: string;
+  CheckPointDescription: string;
+  MaxTimeMinutes: number;
+  AssignedToEmployeeUID: string;
+  AssignedToName: string;
+  TaskStatus: string;
+  /** Set once a Maintenance Task Report has completed the task; the task is then locked. */
+  CompletedByReportUID: string | null;
+  OwnerUserID: number;
+  CreatedAt: Date;
+  UpdatedAt: Date;
+}
+
+export interface MaintTaskReport {
+  CompanyID: number;
+  MTRUID: string;          // e.g. "MTR01"
+  ReportDate: string;
+  TimeTakenMinutes: number;
+  CompletedByEmployeeUID: string;
+  CompletedByName: string;
+  MTPUID: string;
+  PlanDate: string;
+  MUID: string;
+  MachineName: string;
+  MachineIdNo: string;
+  Department: string;
+  CheckPointDescription: string;
+  MaxTimeMinutes: number;
+  AssignedToName: string;
+  Remark: string | null;
+  OwnerUserID: number;
+  CreatedAt: Date;
+  UpdatedAt: Date;
+}
+
+export interface MaintReportSpare {
+  SpareID: number;
+  CompanyID: number;
+  MTRUID: string;
+  SrNo: number;
+  ItemUID: string;
+  ItemName: string;
+  CategoryName: string | null;
+  GroupName: string | null;
+  UOMName: string | null;
+  Qty: number;
 }
 
 export interface InspectionResultWithLookups extends InspectionResult {

@@ -8,16 +8,15 @@ import { withAuth } from '@/lib/middleware';
 import { query } from '@/lib/db';
 import { requireCompanyId } from '@/lib/tenant';
 import { errorResponse, AppError } from '@/lib/errors';
-import { hasModuleAccess, moduleForAuditTable } from '@/lib/modules';
+import { MODULES, hasModuleAccess, moduleForAuditTable } from '@/lib/modules';
 
 // Tables whose per-record history a regular User is allowed to view (matches
 // the History modal on the 3 core module detail pages). Anything broader —
 // no recordId, or a table outside this set (e.g. Users, master-data tables) —
 // is Admin-only, since it can expose other users' role/status change history
 // or system-wide activity, not just "my record's" history.
-const USER_VISIBLE_TABLES = new Set([
-  'Items', 'QCMaster', 'QCSpecifications', 'InspectionReports', 'InspectionResults', 'Employees',
-]);
+// The tables come from the module list, so a new module's history works without touching this file.
+const USER_VISIBLE_TABLES = new Set<string>(MODULES.flatMap((m) => [...m.auditTables]));
 
 export const GET = withAuth(async (req: NextRequest, ctx) => {
   try {
