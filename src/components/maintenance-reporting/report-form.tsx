@@ -15,10 +15,12 @@ import { FormSection } from '@/components/shared/form-section';
 import { HistoryModal } from '@/components/shared/history-modal';
 import { PulledDetails } from '@/components/shared/pulled-details';
 import { RemoteCombobox } from '@/components/shared/remote-combobox';
+import { SubmitSummary } from '@/components/shared/submit-summary';
 import { SparesGrid, type SpareDraft } from './spares-grid';
 import { useSession } from '@/hooks/use-session';
 import { useFieldPermissions } from '@/hooks/use-field-permissions';
 import { machineLabel, reportTimingErrors } from '@/lib/maintenance';
+import { reportEffects } from '@/lib/maintenance-effects';
 import { apiErrorsToFields, issuesToErrors } from '@/lib/form-errors';
 import { formatDateIST, formatDateTimeIST } from '@/lib/datetime';
 import { todayIST } from '@/lib/plans';
@@ -298,6 +300,19 @@ export function ReportForm({ initialData, preselectedPlan, isEdit = false }: Rep
               ]}
             />
           </div>
+        )}
+
+        {!user?.ReadOnly && (
+          <SubmitSummary
+            isEdit={isEdit}
+            effects={reportEffects({
+              isEdit,
+              taskId: (isEdit ? initialData?.MTPUID : plan?.MTPUID) ?? null,
+              planDate: plannedDate ? formatDateIST(plannedDate) : null,
+              maxTimeMinutes: plannedMax ?? null,
+              spares: spares.map((s) => ({ itemUID: s.ItemUID, name: s.ItemName, unit: s.UOMName, qty: s.Qty })),
+            })}
+          />
         )}
 
         <div className="flex flex-col-reverse gap-2.5 border-t pt-4 sm:flex-row sm:justify-end sm:gap-3">

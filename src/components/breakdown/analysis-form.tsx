@@ -8,6 +8,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { EmployeeSelect } from '@/components/shared/employee-select';
 import { FormSection } from '@/components/shared/form-section';
 import { RemoteCombobox } from '@/components/shared/remote-combobox';
+import { SubmitSummary } from '@/components/shared/submit-summary';
 import {
   BreakdownStatusBadge,
   ConfigLoading,
@@ -19,7 +20,6 @@ import {
   OptionSelect,
   ReadOnlyField,
   ReadOnlyText,
-  SubmitSummary,
   SystemInfo,
   useBreakdownConfig,
   withSaved,

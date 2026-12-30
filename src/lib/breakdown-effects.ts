@@ -6,19 +6,7 @@
 // ============================================================================
 
 import { ENTRY_BREAKDOWN, formatDMY, isTime, needsEndTime, planStock } from './breakdown';
-
-export interface Effect {
-  text: string;
-  /** Worth a second look before saving */
-  warn?: boolean;
-}
-
-export interface Effects {
-  /** What happens with the values on the screen now */
-  now: Effect[];
-  /** What always applies to this kind of entry */
-  rules: string[];
-}
+import type { Effect, Effects } from './effects';
 
 const round4 = (n: number) => Math.round(n * 1e4) / 1e4;
 

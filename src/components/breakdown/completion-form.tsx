@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { EmployeeSelect } from '@/components/shared/employee-select';
 import { FormSection } from '@/components/shared/form-section';
 import { RemoteCombobox } from '@/components/shared/remote-combobox';
+import { SubmitSummary } from '@/components/shared/submit-summary';
 import { SparesGrid, type SpareDraft } from '@/components/maintenance-reporting/spares-grid';
 import {
   BreakdownStatusBadge,
@@ -22,7 +23,6 @@ import {
   OptionSelect,
   ReadOnlyField,
   ReadOnlyText,
-  SubmitSummary,
   SystemInfo,
   TimeInput,
   useBreakdownConfig,

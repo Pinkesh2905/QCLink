@@ -10,6 +10,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { EmployeeSelect } from '@/components/shared/employee-select';
 import { FormSection } from '@/components/shared/form-section';
 import { MachineCombobox } from '@/components/shared/machine-combobox';
+import { SubmitSummary } from '@/components/shared/submit-summary';
 import {
   BreakdownStatusBadge,
   Chips,
@@ -21,7 +22,6 @@ import {
   FormHeader,
   OptionSelect,
   ReadOnlyField,
-  SubmitSummary,
   SystemInfo,
   TimeInput,
   useBreakdownConfig,
