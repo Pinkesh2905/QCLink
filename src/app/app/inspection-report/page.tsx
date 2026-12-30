@@ -1,5 +1,6 @@
 'use client';
 
+import { DraftList } from '@/components/shared/draft-list';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -115,6 +116,8 @@ export default function InspectionReportListPage() {
           )}
         </div>
       </div>
+
+      <DraftList module="InspectionReports" newHref="/app/inspection-report/new" />
 
       <DataTable<InspectionReportWithLookups>
         key={onlyMine ? 'mine' : 'all'}

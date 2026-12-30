@@ -1,5 +1,6 @@
 'use client';
 
+import { DraftList } from '@/components/shared/draft-list';
 import { useRouter } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -63,6 +64,8 @@ export default function ReportListPage() {
           )}
         </div>
       </div>
+
+      <DraftList module="MaintenanceReporting" newHref="/app/maintenance-reporting/new" />
 
       <DataTable<Row>
         columns={columns}

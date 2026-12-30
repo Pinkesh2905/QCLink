@@ -18,13 +18,28 @@ import { createQCMasterSchema, updateQCMasterSchema, rangeError, type QCSpecInpu
 import { Loader2, History, ArrowLeft, Save, Printer } from 'lucide-react';
 import { formatDateTimeIST } from '@/lib/datetime';
 import type { QCMasterDetailResponse } from '@/types/api';
+import { DraftNotice, SaveDraftButton } from '@/components/shared/draft-controls';
+import { useDraft } from '@/hooks/use-draft';
+import { draftTitle, type LoadedDraft } from '@/lib/drafts';
+
+export interface QCDraft {
+  itemUID: string;
+  itemName: string;
+  masterAlias: string;
+  imagePath: string | null;
+  specs: QCSpecInputSchema[];
+}
 
 interface QCFormProps {
+  /** A saved draft being finished */
+  draft?: LoadedDraft<QCDraft> | null;
+  draftGone?: boolean;
   initialData?: QCMasterDetailResponse;
   isEdit?: boolean;
 }
 
-export function QCForm({ initialData, isEdit = false }: QCFormProps) {
+export function QCForm({ initialData, isEdit = false, draft, draftGone }: QCFormProps) {
+  const drafts = useDraft<QCDraft>('QCMaster', draft);
   const router = useRouter();
   const { user } = useSession();
   const { isFieldDisabled } = useFieldPermissions();
@@ -72,12 +87,12 @@ export function QCForm({ initialData, isEdit = false }: QCFormProps) {
     },
   ];
 
-  const [itemUID, setItemUID] = useState(initialData?.ItemUID || '');
-  const [itemName, setItemName] = useState(initialData?.ItemName || '');
-  const [masterAlias, setMasterAlias] = useState(initialData?.MasterAlias || '');
+  const [itemUID, setItemUID] = useState(draft?.data.itemUID ?? initialData?.ItemUID ?? '');
+  const [itemName, setItemName] = useState(draft?.data.itemName ?? initialData?.ItemName ?? '');
+  const [masterAlias, setMasterAlias] = useState(draft?.data.masterAlias ?? initialData?.MasterAlias ?? '');
   const [aliasError, setAliasError] = useState<string | null>(null);
-  const [imagePath, setImagePath] = useState<string | null>(initialData?.ImagePath || null);
-  const [specs, setSpecs] = useState<QCSpecInputSchema[]>(initialSpecs);
+  const [imagePath, setImagePath] = useState<string | null>(draft?.data.imagePath ?? initialData?.ImagePath ?? null);
+  const [specs, setSpecs] = useState<QCSpecInputSchema[]>(draft?.data.specs ?? initialSpecs);
 
   // Backfill the single default row's lookup IDs once the lookups finish
   // loading — only for a brand-new form's still-unselected placeholder row,
@@ -179,6 +194,7 @@ export function QCForm({ initialData, isEdit = false }: QCFormProps) {
       }
 
       toast.success(isEdit ? 'QC Specification template updated' : 'QC Specification template created');
+      await drafts.discard();
       router.push('/app/qc-master');
       router.refresh();
     } catch {
@@ -229,6 +245,8 @@ export function QCForm({ initialData, isEdit = false }: QCFormProps) {
           {generalError}
         </div>
       )}
+
+      <DraftNotice isDraft={drafts.isDraft} gone={draftGone} />
 
       <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-8 rounded-lg border bg-card p-4 sm:p-6 shadow-sm min-w-0 max-w-full">
         {/* System Locked Fields (edit mode) */}
@@ -354,7 +372,10 @@ export function QCForm({ initialData, isEdit = false }: QCFormProps) {
           <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => router.push('/app/qc-master')}>
             Cancel
           </Button>
-          <Button type="submit" className="w-full sm:w-auto" disabled={loading || !!user?.ReadOnly}>
+          {!isEdit && !user?.ReadOnly && (
+            <SaveDraftButton saving={drafts.saving} disabled={loading} onClick={() => drafts.save(draftTitle(itemName, masterAlias), { itemUID, itemName, masterAlias, imagePath, specs })} />
+          )}
+          <Button type="submit" className="w-full sm:w-auto" disabled={loading || drafts.saving || !!user?.ReadOnly}>
             {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
             {isEdit ? 'Save Changes' : 'Create QC Master Template'}
           </Button>

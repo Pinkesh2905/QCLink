@@ -22,19 +22,40 @@ import { apiErrorsToFields, issuesToErrors } from '@/lib/form-errors';
 import { formatDateIST, formatDateTimeIST } from '@/lib/datetime';
 import { todayIST } from '@/lib/plans';
 import { createChecklistSchema, updateChecklistSchema } from '@/validators/maintenance-checklist';
-import type { MaintChecklist } from '@/types/db';
+import type { MaintChecklist, MaintMachine } from '@/types/db';
+import { DraftNotice, SaveDraftButton } from '@/components/shared/draft-controls';
+import { useDraft } from '@/hooks/use-draft';
+import { draftTitle, type LoadedDraft } from '@/lib/drafts';
 
 export interface ChecklistDetail extends MaintChecklist {
   OwnerName?: string;
   CheckPoints: { SrNo: number; CheckPoint: string; Parameter: string; DefinedValue: string | null; DefinedMin: number | null; DefinedMax: number | null }[];
 }
 
+export interface ChecklistDraft {
+  muid: string;
+  type: string;
+  frequency: string;
+  name: string;
+  refNo: string;
+  lastDone: string;
+  supervisor: string;
+  points: CheckPointDraft[];
+}
+
 interface ChecklistFormProps {
+  /** A saved draft being finished */
+  draft?: LoadedDraft<ChecklistDraft> | null;
+  draftGone?: boolean;
+  /** The draft's machine, read again when the draft was opened */
+  draftMachine?: MaintMachine | null;
+  draftMissing?: string | null;
   initialData?: ChecklistDetail;
   isEdit?: boolean;
 }
 
-export function ChecklistForm({ initialData, isEdit = false }: ChecklistFormProps) {
+export function ChecklistForm({ initialData, isEdit = false, draft, draftGone, draftMachine, draftMissing }: ChecklistFormProps) {
+  const drafts = useDraft<ChecklistDraft>('MaintenanceChecklist', draft);
   const router = useRouter();
   const { user } = useSession();
   const { isFieldDisabled } = useFieldPermissions();
@@ -43,15 +64,15 @@ export function ChecklistForm({ initialData, isEdit = false }: ChecklistFormProp
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
 
-  const [muid, setMuid] = useState(initialData?.MUID ?? '');
-  const [type, setType] = useState(initialData?.ChecklistType ?? '');
-  const [frequency, setFrequency] = useState(initialData ? String(initialData.FrequencyDays) : '');
-  const [name, setName] = useState(initialData?.ChecklistName ?? '');
-  const [refNo, setRefNo] = useState(initialData?.RefNo ?? '');
-  const [lastDone, setLastDone] = useState(initialData?.LastMaintenanceDate ?? '');
-  const [supervisor, setSupervisor] = useState(initialData?.SupervisorEmployeeUID ?? '');
+  const [muid, setMuid] = useState(draft?.data.muid ?? initialData?.MUID ?? '');
+  const [type, setType] = useState(draft?.data.type ?? initialData?.ChecklistType ?? '');
+  const [frequency, setFrequency] = useState(draft?.data.frequency ?? (initialData ? String(initialData.FrequencyDays) : ''));
+  const [name, setName] = useState(draft?.data.name ?? initialData?.ChecklistName ?? '');
+  const [refNo, setRefNo] = useState(draft?.data.refNo ?? initialData?.RefNo ?? '');
+  const [lastDone, setLastDone] = useState(draft?.data.lastDone ?? initialData?.LastMaintenanceDate ?? '');
+  const [supervisor, setSupervisor] = useState(draft?.data.supervisor ?? initialData?.SupervisorEmployeeUID ?? '');
   const [points, setPoints] = useState<CheckPointDraft[]>(
-    initialData?.CheckPoints?.length
+    draft?.data.points ?? (initialData?.CheckPoints?.length
       ? initialData.CheckPoints.map((p) => ({
           CheckPoint: p.CheckPoint,
           Parameter: p.Parameter,
@@ -59,7 +80,7 @@ export function ChecklistForm({ initialData, isEdit = false }: ChecklistFormProp
           DefinedMin: p.DefinedMin,
           DefinedMax: p.DefinedMax,
         }))
-      : [emptyCheckPoint()]
+      : [emptyCheckPoint()])
   );
 
   const freqNumber = frequency ? Number(frequency) : 0;
@@ -136,6 +157,7 @@ export function ChecklistForm({ initialData, isEdit = false }: ChecklistFormProp
         return;
       }
       toast.success(json.message || (isEdit ? 'Checklist updated' : 'Checklist created'));
+      await drafts.discard();
       router.push('/app/maintenance-checklist');
       router.refresh();
     } catch {
@@ -175,6 +197,8 @@ export function ChecklistForm({ initialData, isEdit = false }: ChecklistFormProp
         <div className="rounded-md border border-destructive/20 bg-destructive/10 p-4 text-sm font-medium text-destructive">{generalError}</div>
       )}
 
+      <DraftNotice isDraft={drafts.isDraft} gone={draftGone} missing={draftMissing} />
+
       <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-8 rounded-lg border bg-card p-4 sm:p-6 shadow-sm min-w-0 max-w-full">
         {isEdit && initialData && (
           <FormSection title="System Information" description="System-managed identifiers (read-only)">
@@ -205,7 +229,7 @@ export function ChecklistForm({ initialData, isEdit = false }: ChecklistFormProp
             <MachineCombobox
               id="MUID"
               value={muid}
-              selectedLabel={initialData ? machineLabel(initialData) : undefined}
+              selectedLabel={initialData ? machineLabel(initialData) : draftMachine ? machineLabel(draftMachine) : undefined}
               onSelect={(m) => {
                 setMuid(m.MUID);
                 clearError('MUID');
@@ -358,7 +382,10 @@ export function ChecklistForm({ initialData, isEdit = false }: ChecklistFormProp
           <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => router.push('/app/maintenance-checklist')}>
             Cancel
           </Button>
-          <Button type="submit" className="w-full sm:w-auto" disabled={loading || !!user?.ReadOnly}>
+          {!isEdit && !user?.ReadOnly && (
+            <SaveDraftButton saving={drafts.saving} disabled={loading} onClick={() => drafts.save(draftTitle(name, type && `${type} checklist`), { muid, type, frequency, name, refNo, lastDone, supervisor, points })} />
+          )}
+          <Button type="submit" className="w-full sm:w-auto" disabled={loading || drafts.saving || !!user?.ReadOnly}>
             {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
             {isEdit ? 'Save Changes' : 'Create Checklist'}
           </Button>

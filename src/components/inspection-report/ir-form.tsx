@@ -29,6 +29,9 @@ import { Loader2, History, ArrowLeft, Save, Printer, FileDown, Mail, Lock, Shiel
 import { formatDateTimeIST } from '@/lib/datetime';
 import type { InspectionReportDetailResponse, QCMasterDetailResponse } from '@/types/api';
 import type { QCMasterWithLookups } from '@/types/db';
+import { DraftNotice, SaveDraftButton } from '@/components/shared/draft-controls';
+import { useDraft } from '@/hooks/use-draft';
+import { draftTitle, type LoadedDraft } from '@/lib/drafts';
 
 interface ReviewerOption {
   EmployeeUID: string;
@@ -43,12 +46,29 @@ function reviewBadgeClass(status: string | null | undefined): string {
   return 'bg-amber-50 text-amber-700 border-amber-300';
 }
 
+export interface InspectionDraft {
+  inspectionDate: string;
+  itemUID: string;
+  itemName: string;
+  qcUID: string;
+  grnNo: string;
+  invoicePath: string | null;
+  inspectionStatusID: string;
+  inspectionRemark: string;
+  reviewerUID: string;
+  results: InspectionResultInputSchema[];
+}
+
 interface IRFormProps {
+  /** A saved draft being finished */
+  draft?: LoadedDraft<InspectionDraft> | null;
+  draftGone?: boolean;
   initialData?: InspectionReportDetailResponse;
   isEdit?: boolean;
 }
 
-export function IRForm({ initialData, isEdit = false }: IRFormProps) {
+export function IRForm({ initialData, isEdit = false, draft, draftGone }: IRFormProps) {
+  const drafts = useDraft<InspectionDraft>('InspectionReports', draft);
   const router = useRouter();
   const { user } = useSession();
   const { isFieldDisabled } = useFieldPermissions();
@@ -65,17 +85,17 @@ export function IRForm({ initialData, isEdit = false }: IRFormProps) {
     ? new Date(initialData.InspectionDate).toISOString().split('T')[0]
     : new Date().toISOString().split('T')[0];
 
-  const [inspectionDate, setInspectionDate] = useState(defaultDate);
-  const [itemUID, setItemUID] = useState(initialData?.ItemUID || '');
-  const [itemName, setItemName] = useState(initialData?.ItemName || '');
-  const [qcUID, setQCUID] = useState(initialData?.QCUID || '');
-  const [grnNo, setGrnNo] = useState(initialData?.GRNNo || '');
-  const [invoicePath, setInvoicePath] = useState<string | null>(initialData?.InvoicePath || null);
+  const [inspectionDate, setInspectionDate] = useState(draft?.data.inspectionDate ?? defaultDate);
+  const [itemUID, setItemUID] = useState(draft?.data.itemUID ?? initialData?.ItemUID ?? '');
+  const [itemName, setItemName] = useState(draft?.data.itemName ?? initialData?.ItemName ?? '');
+  const [qcUID, setQCUID] = useState(draft?.data.qcUID ?? initialData?.QCUID ?? '');
+  const [grnNo, setGrnNo] = useState(draft?.data.grnNo ?? initialData?.GRNNo ?? '');
+  const [invoicePath, setInvoicePath] = useState<string | null>(draft?.data.invoicePath ?? initialData?.InvoicePath ?? null);
   const [inspectionStatusID, setInspectionStatusID] = useState(
-    initialData?.InspectionStatusID ? String(initialData.InspectionStatusID) : ''
+    draft?.data.inspectionStatusID ?? (initialData?.InspectionStatusID ? String(initialData.InspectionStatusID) : '')
   );
-  const [inspectionRemark, setInspectionRemark] = useState(initialData?.InspectionRemark || '');
-  const [reviewerUID, setReviewerUID] = useState(initialData?.ReviewerEmployeeUID || '');
+  const [inspectionRemark, setInspectionRemark] = useState(draft?.data.inspectionRemark ?? initialData?.InspectionRemark ?? '');
+  const [reviewerUID, setReviewerUID] = useState(draft?.data.reviewerUID ?? initialData?.ReviewerEmployeeUID ?? '');
 
   // Reviewer choices come from the Employee Master (active people only; the saved reviewer is always listed)
   const [reviewers, setReviewers] = useState<ReviewerOption[]>([]);
@@ -133,7 +153,7 @@ export function IRForm({ initialData, isEdit = false }: IRFormProps) {
     ObservedRemark: r.ObservedRemark ?? null,
   })) || [];
 
-  const [results, setResults] = useState<InspectionResultInputSchema[]>(initialResults);
+  const [results, setResults] = useState<InspectionResultInputSchema[]>(draft?.data.results ?? initialResults);
 
   // Guards against out-of-order async responses: bumped on every itemUID
   // change and every QC selection, so a slow response from a superseded
@@ -142,6 +162,9 @@ export function IRForm({ initialData, isEdit = false }: IRFormProps) {
   // template lookup resolves — without this, A's QC/specs could land after
   // B's and get saved as B's item with A's QC template attached).
   const requestIdRef = useRef(0);
+
+  // A reopened draft already has its results: auto-selecting the template again would wipe them
+  const keepResultsFor = useRef(draft?.data.qcUID ? draft.data.itemUID : null);
 
   // When itemUID changes in create mode, fetch available QC templates for this item
   useEffect(() => {
@@ -159,7 +182,7 @@ export function IRForm({ initialData, isEdit = false }: IRFormProps) {
           if (requestIdRef.current !== requestId) return;
           setAvailableQCs(json.data);
           // If only 1 template available, auto-select it
-          if (json.data.length === 1) {
+          if (json.data.length === 1 && keepResultsFor.current !== itemUID) {
             handleQCSelect(json.data[0].QCUID, requestId);
           }
         }
@@ -336,6 +359,7 @@ export function IRForm({ initialData, isEdit = false }: IRFormProps) {
           ? json.message || 'Inspection Report updated successfully'
           : 'Inspection Report recorded — the reviewer is being emailed'
       );
+      await drafts.discard();
       router.push('/app/inspection-report');
       router.refresh();
     } catch {
@@ -466,6 +490,8 @@ export function IRForm({ initialData, isEdit = false }: IRFormProps) {
         </div>
       )}
 
+      <DraftNotice isDraft={drafts.isDraft} gone={draftGone} />
+
       <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-8 rounded-lg border bg-card p-4 sm:p-6 shadow-sm min-w-0 max-w-full">
         {/* System Locked Fields (edit mode) */}
         {isEdit && initialData && (
@@ -528,6 +554,7 @@ export function IRForm({ initialData, isEdit = false }: IRFormProps) {
             <ItemCombobox
               value={itemUID}
               onSelect={(selected) => {
+                keepResultsFor.current = null;
                 setItemUID(selected.ItemUID);
                 setItemName(selected.ItemName);
                 setQCUID('');
@@ -552,7 +579,7 @@ export function IRForm({ initialData, isEdit = false }: IRFormProps) {
             ) : (
               <Select
                 value={qcUID}
-                onValueChange={handleQCSelect}
+                onValueChange={(v) => { if (v) handleQCSelect(v); }}
                 disabled={!itemUID || loadingQCs}
               >
                 <SelectTrigger id="qc-select">
@@ -699,7 +726,10 @@ export function IRForm({ initialData, isEdit = false }: IRFormProps) {
           <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => router.push('/app/inspection-report')}>
             Cancel
           </Button>
-          <Button type="submit" className="w-full sm:w-auto" disabled={loading || locked || !!user?.ReadOnly}>
+          {!isEdit && !user?.ReadOnly && (
+            <SaveDraftButton saving={drafts.saving} disabled={loading} onClick={() => drafts.save(draftTitle(itemName, grnNo && `GRN ${grnNo}`), { inspectionDate, itemUID, itemName, qcUID, grnNo, invoicePath, inspectionStatusID, inspectionRemark, reviewerUID, results })} />
+          )}
+          <Button type="submit" className="w-full sm:w-auto" disabled={loading || drafts.saving || locked || !!user?.ReadOnly}>
             {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
             {isEdit ? 'Save Changes' : 'Submit Inspection Report'}
           </Button>

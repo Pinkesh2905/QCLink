@@ -41,6 +41,8 @@ export function useRecordForm(listHref: string) {
     liveErrors?: Record<string, string | undefined>;
     url: string;
     method: 'POST' | 'PUT';
+    /** Runs after the server accepted the entry */
+    onSaved?: () => Promise<void>;
   }) {
     setErrors({});
     setGeneralError(null);
@@ -75,6 +77,7 @@ export function useRecordForm(listHref: string) {
       }
       toast.success(json.message);
       for (const warning of json.warnings ?? []) toast.warning(warning, { duration: 10000 });
+      await input.onSaved?.();
       router.push(listHref);
       router.refresh();
     } catch {

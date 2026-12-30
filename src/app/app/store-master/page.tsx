@@ -1,5 +1,6 @@
 'use client';
 
+import { DraftList } from '@/components/shared/draft-list';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
@@ -77,6 +78,8 @@ export default function StoreMasterListPage() {
           )}
         </div>
       </div>
+
+      <DraftList module="StoreMaster" newHref="/app/store-master/new" />
 
       <DataTable<ItemWithLookups>
         key={refreshKey}

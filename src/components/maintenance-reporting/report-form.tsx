@@ -26,13 +26,30 @@ import { formatDateIST, formatDateTimeIST } from '@/lib/datetime';
 import { todayIST } from '@/lib/plans';
 import { createReportSchema, updateReportSchema } from '@/validators/maintenance-report';
 import type { MaintTaskPlan, MaintTaskReport } from '@/types/db';
+import { DraftNotice, SaveDraftButton } from '@/components/shared/draft-controls';
+import { useDraft } from '@/hooks/use-draft';
+import { draftTitle, type LoadedDraft } from '@/lib/drafts';
 
 export interface ReportDetail extends MaintTaskReport {
   OwnerName?: string;
   Spares: { SrNo: number; ItemUID: string; ItemName: string; CategoryName: string | null; GroupName: string | null; UOMName: string | null; Qty: number }[];
 }
 
+export interface ReportDraft {
+  reportDate: string;
+  timeTaken: number | null;
+  completedBy: string;
+  MTPUID: string;
+  remark: string;
+  spares: SpareDraft[];
+}
+
 interface ReportFormProps {
+  /** A saved draft being finished */
+  draft?: LoadedDraft<ReportDraft> | null;
+  draftGone?: boolean;
+  /** The draft's task can no longer be reported */
+  draftMissing?: string | null;
   initialData?: ReportDetail;
   /** A pending task to start with (the "Report this task" button on a task plan) */
   preselectedPlan?: MaintTaskPlan;
@@ -45,7 +62,8 @@ function planLabel(p: { MTPUID: string; PlanDate: string; CheckPointDescription:
   return `${p.MTPUID} · ${formatDateIST(p.PlanDate)} · ${point} · ${p.AssignedToName}`;
 }
 
-export function ReportForm({ initialData, preselectedPlan, isEdit = false }: ReportFormProps) {
+export function ReportForm({ initialData, preselectedPlan, isEdit = false, draft, draftGone, draftMissing }: ReportFormProps) {
+  const drafts = useDraft<ReportDraft>('MaintenanceReporting', draft);
   const router = useRouter();
   const { user } = useSession();
   const { isFieldDisabled } = useFieldPermissions();
@@ -54,13 +72,13 @@ export function ReportForm({ initialData, preselectedPlan, isEdit = false }: Rep
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
 
-  const [reportDate, setReportDate] = useState(initialData?.ReportDate ?? todayIST());
-  const [timeTaken, setTimeTaken] = useState<number | null>(initialData?.TimeTakenMinutes ?? null);
-  const [completedBy, setCompletedBy] = useState(initialData?.CompletedByEmployeeUID ?? '');
+  const [reportDate, setReportDate] = useState(draft?.data.reportDate ?? initialData?.ReportDate ?? todayIST());
+  const [timeTaken, setTimeTaken] = useState<number | null>(draft?.data.timeTaken ?? initialData?.TimeTakenMinutes ?? null);
+  const [completedBy, setCompletedBy] = useState(draft?.data.completedBy ?? initialData?.CompletedByEmployeeUID ?? '');
   const [plan, setPlan] = useState<MaintTaskPlan | null>(preselectedPlan ?? null);
-  const [remark, setRemark] = useState(initialData?.Remark ?? '');
+  const [remark, setRemark] = useState(draft?.data.remark ?? initialData?.Remark ?? '');
   const [spares, setSpares] = useState<SpareDraft[]>(
-    initialData?.Spares?.map((s) => ({ ItemUID: s.ItemUID, ItemName: s.ItemName, CategoryName: s.CategoryName, GroupName: s.GroupName, UOMName: s.UOMName, Qty: s.Qty })) ?? []
+    draft?.data.spares ?? initialData?.Spares?.map((s) => ({ ItemUID: s.ItemUID, ItemName: s.ItemName, CategoryName: s.CategoryName, GroupName: s.GroupName, UOMName: s.UOMName, Qty: s.Qty })) ?? []
   );
 
   const disabledFor = (field: string) => !!user?.ReadOnly || isFieldDisabled('MaintTaskReports', field, isEdit, user?.Role);
@@ -138,6 +156,7 @@ export function ReportForm({ initialData, preselectedPlan, isEdit = false }: Rep
         return;
       }
       toast.success(json.message || (isEdit ? 'Report updated' : 'Report saved'));
+      await drafts.discard();
       router.push('/app/maintenance-reporting');
       router.refresh();
     } catch {
@@ -176,6 +195,8 @@ export function ReportForm({ initialData, preselectedPlan, isEdit = false }: Rep
       {generalError && (
         <div className="rounded-md border border-destructive/20 bg-destructive/10 p-4 text-sm font-medium text-destructive">{generalError}</div>
       )}
+
+      <DraftNotice isDraft={drafts.isDraft} gone={draftGone} missing={draftMissing} />
 
       <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-8 rounded-lg border bg-card p-4 sm:p-6 shadow-sm min-w-0 max-w-full">
         {isEdit && initialData && (
@@ -319,7 +340,10 @@ export function ReportForm({ initialData, preselectedPlan, isEdit = false }: Rep
           <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => router.push('/app/maintenance-reporting')}>
             Cancel
           </Button>
-          <Button type="submit" className="w-full sm:w-auto" disabled={loading || !!user?.ReadOnly}>
+          {!isEdit && !user?.ReadOnly && (
+            <SaveDraftButton saving={drafts.saving} disabled={loading} onClick={() => drafts.save(draftTitle(plan?.MTPUID, plan?.CheckPointDescription.slice(0, 60), remark.slice(0, 60)), { reportDate, timeTaken, completedBy, MTPUID: plan?.MTPUID ?? '', remark, spares })} />
+          )}
+          <Button type="submit" className="w-full sm:w-auto" disabled={loading || drafts.saving || !!user?.ReadOnly}>
             {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
             {isEdit ? 'Save Changes' : 'Submit Report'}
           </Button>

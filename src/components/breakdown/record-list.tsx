@@ -5,8 +5,10 @@ import { useRouter } from 'next/navigation';
 import { Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DataTable, type Column } from '@/components/shared/data-table';
+import { DraftList } from '@/components/shared/draft-list';
 import { ExportButton } from '@/components/shared/export-button';
 import { useSession } from '@/hooks/use-session';
+import { moduleForPagePath, type ModuleCode } from '@/lib/modules';
 import { cn } from '@/lib/utils';
 
 interface RecordListProps<T> {
@@ -46,6 +48,8 @@ export function RecordList<T extends object>({ title, subtitle, newLabel, path, 
           )}
         </div>
       </div>
+
+      <DraftList module={moduleForPagePath(path)!.code as ModuleCode} newHref={`${path}/new`} />
 
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
         {[{ value: '', label: 'All' }, ...filters].map((f) => (

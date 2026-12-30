@@ -20,13 +20,22 @@ import { formatDateTimeIST } from '@/lib/datetime';
 import { todayIST } from '@/lib/plans';
 import { createMachineSchema, updateMachineSchema } from '@/validators/machine';
 import type { MaintMachine } from '@/types/db';
+import { DraftNotice, SaveDraftButton } from '@/components/shared/draft-controls';
+import { useDraft } from '@/hooks/use-draft';
+import { draftTitle, type LoadedDraft } from '@/lib/drafts';
+
+export type MachineDraft = Record<'MachineName' | 'MachineIdNo' | 'Make' | 'Department' | 'InstallationDate' | 'MachineStatus' | 'Criticality' | 'Remark', string>;
 
 interface MachineFormProps {
+  /** A saved draft being finished */
+  draft?: LoadedDraft<MachineDraft> | null;
+  draftGone?: boolean;
   initialData?: MaintMachine & { OwnerName?: string };
   isEdit?: boolean;
 }
 
-export function MachineForm({ initialData, isEdit = false }: MachineFormProps) {
+export function MachineForm({ initialData, isEdit = false, draft, draftGone }: MachineFormProps) {
+  const drafts = useDraft<MachineDraft>('MachineMaster', draft);
   const router = useRouter();
   const { user } = useSession();
   const { isFieldDisabled } = useFieldPermissions();
@@ -35,7 +44,7 @@ export function MachineForm({ initialData, isEdit = false }: MachineFormProps) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
 
-  const [form, setForm] = useState({
+  const [form, setForm] = useState<MachineDraft>({
     MachineName: initialData?.MachineName ?? '',
     MachineIdNo: initialData?.MachineIdNo ?? '',
     Make: initialData?.Make ?? '',
@@ -44,6 +53,7 @@ export function MachineForm({ initialData, isEdit = false }: MachineFormProps) {
     MachineStatus: initialData?.MachineStatus ?? 'In Use',
     Criticality: initialData?.Criticality ?? '',
     Remark: initialData?.Remark ?? '',
+    ...draft?.data,
   });
 
   const set = (field: keyof typeof form, value: string) => {
@@ -86,6 +96,7 @@ export function MachineForm({ initialData, isEdit = false }: MachineFormProps) {
         return;
       }
       toast.success(json.message || (isEdit ? 'Machine updated' : 'Machine created'));
+      await drafts.discard();
       router.push('/app/machine-master');
       router.refresh();
     } catch {
@@ -124,6 +135,8 @@ export function MachineForm({ initialData, isEdit = false }: MachineFormProps) {
       {generalError && (
         <div className="rounded-md border border-destructive/20 bg-destructive/10 p-4 text-sm font-medium text-destructive">{generalError}</div>
       )}
+
+      <DraftNotice isDraft={drafts.isDraft} gone={draftGone} />
 
       <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-8 rounded-lg border bg-card p-4 sm:p-6 shadow-sm min-w-0 max-w-full">
         {isEdit && initialData && (
@@ -269,7 +282,10 @@ export function MachineForm({ initialData, isEdit = false }: MachineFormProps) {
           <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => router.push('/app/machine-master')}>
             Cancel
           </Button>
-          <Button type="submit" className="w-full sm:w-auto" disabled={loading || !!user?.ReadOnly}>
+          {!isEdit && !user?.ReadOnly && (
+            <SaveDraftButton saving={drafts.saving} disabled={loading} onClick={() => drafts.save(draftTitle(form.MachineName, form.MachineIdNo), form)} />
+          )}
+          <Button type="submit" className="w-full sm:w-auto" disabled={loading || drafts.saving || !!user?.ReadOnly}>
             {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
             {isEdit ? 'Save Changes' : 'Create Machine'}
           </Button>

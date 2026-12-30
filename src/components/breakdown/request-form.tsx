@@ -46,10 +46,33 @@ import { machineLabel } from '@/lib/maintenance';
 import { todayIST } from '@/lib/plans';
 import { breakdownRequestSchema } from '@/validators/breakdown';
 import type { BreakdownRequest, MaintMachine } from '@/types/db';
+import { DraftNotice, SaveDraftButton } from '@/components/shared/draft-controls';
+import { useDraft } from '@/hooks/use-draft';
+import { draftTitle, type LoadedDraft } from '@/lib/drafts';
 
 const LIST = '/app/breakdown-request';
 
+export interface RequestDraft {
+  entryOf: string;
+  muid: string;
+  criticality: string[];
+  date: string;
+  startTime: string;
+  shift: string;
+  endTime: string;
+  reason: string;
+  otherReason: string;
+  nature: string;
+  raisedBy: string;
+}
+
 interface RequestFormProps {
+  /** A saved draft being finished */
+  draft?: LoadedDraft<RequestDraft> | null;
+  draftGone?: boolean;
+  /** The draft's machine, read again when the draft was opened */
+  draftMachine?: MaintMachine | null;
+  draftMissing?: string | null;
   initialData?: BreakdownRequest & { OwnerName?: string };
   /** The completion that closed this request, if any */
   completionUID?: string | null;
@@ -57,26 +80,27 @@ interface RequestFormProps {
   canComplete?: boolean;
 }
 
-export function RequestForm({ initialData, completionUID, canComplete }: RequestFormProps) {
+export function RequestForm({ initialData, completionUID, canComplete, draft, draftGone, draftMachine, draftMissing }: RequestFormProps) {
+  const drafts = useDraft<RequestDraft>('BreakdownRequest', draft);
   const router = useRouter();
   const { user } = useSession();
   const { config, failed } = useBreakdownConfig();
   const { saving, errors, generalError, clearError, submit } = useRecordForm(LIST);
   const isEdit = !!initialData;
 
-  const [entryOf, setEntryOf] = useState(initialData?.EntryOfKey ?? '');
-  const [machine, setMachine] = useState<MaintMachine | null>(null);
-  const [criticality, setCriticality] = useState<string[]>(initialData?.CriticalityKeys?.split(',') ?? []);
-  const [date, setDate] = useState(initialData?.BDDate ?? todayIST());
-  const [startTime, setStartTime] = useState(initialData?.StartTime ?? '');
-  const [shift, setShift] = useState(initialData?.ShiftKey ?? '');
-  const [endTime, setEndTime] = useState(initialData?.EndTime ?? '');
+  const [entryOf, setEntryOf] = useState(draft?.data.entryOf ?? initialData?.EntryOfKey ?? '');
+  const [machine, setMachine] = useState<MaintMachine | null>(draftMachine ?? null);
+  const [criticality, setCriticality] = useState<string[]>(draft?.data.criticality ?? initialData?.CriticalityKeys?.split(',') ?? []);
+  const [date, setDate] = useState(draft?.data.date ?? initialData?.BDDate ?? todayIST());
+  const [startTime, setStartTime] = useState(draft?.data.startTime ?? initialData?.StartTime ?? '');
+  const [shift, setShift] = useState(draft?.data.shift ?? initialData?.ShiftKey ?? '');
+  const [endTime, setEndTime] = useState(draft?.data.endTime ?? initialData?.EndTime ?? '');
   const [arrivalDate, setArrivalDate] = useState(initialData?.ArrivalDate ?? '');
   const [arrivalTime, setArrivalTime] = useState(initialData?.ArrivalTime ?? '');
-  const [reason, setReason] = useState(initialData?.ReasonKey ?? '');
-  const [otherReason, setOtherReason] = useState(initialData?.OtherReason ?? '');
-  const [nature, setNature] = useState(initialData?.Nature ?? '');
-  const [raisedBy, setRaisedBy] = useState(initialData?.RaisedByEmployeeUID ?? '');
+  const [reason, setReason] = useState(draft?.data.reason ?? initialData?.ReasonKey ?? '');
+  const [otherReason, setOtherReason] = useState(draft?.data.otherReason ?? initialData?.OtherReason ?? '');
+  const [nature, setNature] = useState(draft?.data.nature ?? initialData?.Nature ?? '');
+  const [raisedBy, setRaisedBy] = useState(draft?.data.raisedBy ?? initialData?.RaisedByEmployeeUID ?? '');
 
   if (!config) return <ConfigLoading failed={failed} />;
 
@@ -123,6 +147,7 @@ export function RequestForm({ initialData, completionUID, canComplete }: Request
       liveErrors: arrival,
       url: isEdit ? `/api/breakdown-requests/${initialData.BDRUID}` : '/api/breakdown-requests',
       method: isEdit ? 'PUT' : 'POST',
+      onSaved: drafts.discard,
     });
   };
 
@@ -164,6 +189,8 @@ export function RequestForm({ initialData, completionUID, canComplete }: Request
       )}
 
       <ErrorBanner message={generalError} />
+
+      <DraftNotice isDraft={drafts.isDraft} gone={draftGone} missing={draftMissing} />
 
       <form onSubmit={handleSubmit} noValidate className="space-y-6 sm:space-y-8 rounded-lg border bg-card p-4 sm:p-6 shadow-sm min-w-0 max-w-full">
         {isEdit && <SystemInfo idLabel="BDRUID" id={initialData.BDRUID} record={initialData} />}
@@ -317,7 +344,25 @@ export function RequestForm({ initialData, completionUID, canComplete }: Request
           />
         )}
 
-        <FormActions cancelHref={LIST} submitLabel={isEdit ? 'Save Changes' : 'Submit Request'} saving={saving} disabled={disabled} />
+        <FormActions
+          cancelHref={LIST}
+          submitLabel={isEdit ? 'Save Changes' : 'Submit Request'}
+          saving={saving || drafts.saving}
+          disabled={disabled}
+          extra={
+            !isEdit && !disabled && (
+              <SaveDraftButton
+                saving={drafts.saving}
+                disabled={saving}
+                onClick={() =>
+                  drafts.save(draftTitle(machine?.MachineName, nature.slice(0, 60)), {
+                    entryOf, muid, criticality, date, startTime, shift, endTime, reason, otherReason, nature, raisedBy,
+                  })
+                }
+              />
+            )
+          }
+        />
       </form>
     </div>
   );

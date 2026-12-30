@@ -36,12 +36,32 @@ import { duplicateRows } from '@/lib/maintenance';
 import { todayIST } from '@/lib/plans';
 import { createCompletionSchema, updateCompletionSchema } from '@/validators/breakdown';
 import type { BreakdownCompletion, BreakdownRequest, BreakdownSpare } from '@/types/db';
+import { DraftNotice, SaveDraftButton } from '@/components/shared/draft-controls';
+import { useDraft } from '@/hooks/use-draft';
+import { draftTitle, type LoadedDraft } from '@/lib/drafts';
 
 const LIST = '/app/breakdown-completion';
 
 export type CompletionDetail = BreakdownCompletion & { OwnerName?: string; spares: BreakdownSpare[] };
 
+export interface CompletionDraft {
+  BDRUID: string;
+  category: string;
+  completionDate: string;
+  workStart: string;
+  completionTime: string;
+  doneBy: string;
+  completionRemark: string;
+  remark: string;
+  condition: string;
+  spares: SpareDraft[];
+}
+
 interface CompletionFormProps {
+  /** A saved draft being finished */
+  draft?: LoadedDraft<CompletionDraft> | null;
+  draftGone?: boolean;
+  draftMissing?: string | null;
   initialData?: CompletionDetail;
   /** A breakdown to start with (the "Complete this breakdown" button on a request) */
   preselectedRequest?: BreakdownRequest;
@@ -55,7 +75,8 @@ function requestLabel(r: { BDRUID: string; MachineName: string; BDDate: string }
   return `${r.BDRUID} · ${r.MachineName} · ${formatDMY(r.BDDate)}`;
 }
 
-export function CompletionForm({ initialData, preselectedRequest, analysisUID, canAnalyse }: CompletionFormProps) {
+export function CompletionForm({ initialData, preselectedRequest, analysisUID, canAnalyse, draft, draftGone, draftMissing }: CompletionFormProps) {
+  const drafts = useDraft<CompletionDraft>('BreakdownCompletion', draft);
   const router = useRouter();
   const { user } = useSession();
   const { config, failed } = useBreakdownConfig();
@@ -63,16 +84,16 @@ export function CompletionForm({ initialData, preselectedRequest, analysisUID, c
   const isEdit = !!initialData;
 
   const [request, setRequest] = useState<BreakdownRequest | null>(preselectedRequest ?? null);
-  const [category, setCategory] = useState(initialData?.CategoryKey ?? '');
-  const [completionDate, setCompletionDate] = useState(initialData?.CompletionDate ?? todayIST());
-  const [workStart, setWorkStart] = useState(initialData?.WorkStartTime ?? '');
-  const [completionTime, setCompletionTime] = useState(initialData?.CompletionTime ?? '');
-  const [doneBy, setDoneBy] = useState(initialData?.DoneByEmployeeUID ?? '');
-  const [completionRemark, setCompletionRemark] = useState(initialData?.CompletionRemark ?? '');
-  const [remark, setRemark] = useState(initialData?.Remark ?? '');
-  const [condition, setCondition] = useState(initialData?.MachineConditionKey ?? '');
+  const [category, setCategory] = useState(draft?.data.category ?? initialData?.CategoryKey ?? '');
+  const [completionDate, setCompletionDate] = useState(draft?.data.completionDate ?? initialData?.CompletionDate ?? todayIST());
+  const [workStart, setWorkStart] = useState(draft?.data.workStart ?? initialData?.WorkStartTime ?? '');
+  const [completionTime, setCompletionTime] = useState(draft?.data.completionTime ?? initialData?.CompletionTime ?? '');
+  const [doneBy, setDoneBy] = useState(draft?.data.doneBy ?? initialData?.DoneByEmployeeUID ?? '');
+  const [completionRemark, setCompletionRemark] = useState(draft?.data.completionRemark ?? initialData?.CompletionRemark ?? '');
+  const [remark, setRemark] = useState(draft?.data.remark ?? initialData?.Remark ?? '');
+  const [condition, setCondition] = useState(draft?.data.condition ?? initialData?.MachineConditionKey ?? '');
   const [spares, setSpares] = useState<SpareDraft[]>(
-    initialData?.spares.map((s) => ({ ItemUID: s.ItemUID, ItemName: s.ItemName, CategoryName: null, GroupName: null, UOMName: s.UOMName, Qty: s.Qty })) ?? []
+    draft?.data.spares ?? initialData?.spares.map((s) => ({ ItemUID: s.ItemUID, ItemName: s.ItemName, CategoryName: null, GroupName: null, UOMName: s.UOMName, Qty: s.Qty })) ?? []
   );
 
   if (!config) return <ConfigLoading failed={failed} />;
@@ -155,6 +176,7 @@ export function CompletionForm({ initialData, preselectedRequest, analysisUID, c
       liveErrors: { ...fit, ...repeatErrors },
       url: isEdit ? `/api/breakdown-completions/${initialData.BDCUID}` : '/api/breakdown-completions',
       method: isEdit ? 'PUT' : 'POST',
+      onSaved: drafts.discard,
     });
   };
 
@@ -200,6 +222,8 @@ export function CompletionForm({ initialData, preselectedRequest, analysisUID, c
       )}
 
       <ErrorBanner message={generalError} />
+
+      <DraftNotice isDraft={drafts.isDraft} gone={draftGone} missing={draftMissing} />
 
       <form onSubmit={handleSubmit} noValidate className="space-y-6 sm:space-y-8 rounded-lg border bg-card p-4 sm:p-6 shadow-sm min-w-0 max-w-full">
         {isEdit && <SystemInfo idLabel="BDCUID" id={initialData.BDCUID} record={initialData} />}
@@ -370,7 +394,25 @@ export function CompletionForm({ initialData, preselectedRequest, analysisUID, c
           />
         )}
 
-        <FormActions cancelHref={LIST} submitLabel={isEdit ? 'Save Changes' : 'Submit Completion'} saving={saving} disabled={disabled} />
+        <FormActions
+          cancelHref={LIST}
+          submitLabel={isEdit ? 'Save Changes' : 'Submit Completion'}
+          saving={saving || drafts.saving}
+          disabled={disabled}
+          extra={
+            !isEdit && !disabled && (
+              <SaveDraftButton
+                saving={drafts.saving}
+                disabled={saving}
+                onClick={() =>
+                  drafts.save(draftTitle(request?.BDRUID, request?.MachineName, completionRemark.slice(0, 60)), {
+                    BDRUID: request?.BDRUID ?? '', category, completionDate, workStart, completionTime, doneBy, completionRemark, remark, condition, spares,
+                  })
+                }
+              />
+            )
+          }
+        />
       </form>
     </div>
   );

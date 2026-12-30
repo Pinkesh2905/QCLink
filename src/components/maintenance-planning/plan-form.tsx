@@ -21,17 +21,36 @@ import { useSession } from '@/hooks/use-session';
 import { useFieldPermissions } from '@/hooks/use-field-permissions';
 import { TASK_STATUSES, machineLabel } from '@/lib/maintenance';
 import { apiErrorsToFields, issuesToErrors } from '@/lib/form-errors';
-import { formatDateTimeIST } from '@/lib/datetime';
+import { formatDateIST, formatDateTimeIST } from '@/lib/datetime';
 import { todayIST } from '@/lib/plans';
 import { createPlanSchema, updatePlanSchema } from '@/validators/maintenance-plan';
-import type { MaintTaskPlan } from '@/types/db';
+import type { MaintMachine, MaintTaskPlan } from '@/types/db';
+import { DraftNotice, SaveDraftButton } from '@/components/shared/draft-controls';
+import { useDraft } from '@/hooks/use-draft';
+import { draftTitle, type LoadedDraft } from '@/lib/drafts';
+
+export interface PlanDraft {
+  planDate: string;
+  muid: string;
+  description: string;
+  maxTime: number | null;
+  assignee: string;
+  status: MaintTaskPlan['TaskStatus'];
+}
 
 interface PlanFormProps {
+  /** A saved draft being finished */
+  draft?: LoadedDraft<PlanDraft> | null;
+  draftGone?: boolean;
+  /** The draft's machine, read again when the draft was opened */
+  draftMachine?: MaintMachine | null;
+  draftMissing?: string | null;
   initialData?: MaintTaskPlan & { OwnerName?: string };
   isEdit?: boolean;
 }
 
-export function PlanForm({ initialData, isEdit = false }: PlanFormProps) {
+export function PlanForm({ initialData, isEdit = false, draft, draftGone, draftMachine, draftMissing }: PlanFormProps) {
+  const drafts = useDraft<PlanDraft>('MaintenancePlanning', draft);
   const router = useRouter();
   const { user } = useSession();
   const { isFieldDisabled } = useFieldPermissions();
@@ -40,12 +59,12 @@ export function PlanForm({ initialData, isEdit = false }: PlanFormProps) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
 
-  const [planDate, setPlanDate] = useState(initialData?.PlanDate ?? todayIST());
-  const [muid, setMuid] = useState(initialData?.MUID ?? '');
-  const [description, setDescription] = useState(initialData?.CheckPointDescription ?? '');
-  const [maxTime, setMaxTime] = useState<number | null>(initialData?.MaxTimeMinutes ?? null);
-  const [assignee, setAssignee] = useState(initialData?.AssignedToEmployeeUID ?? '');
-  const [status, setStatus] = useState(initialData?.TaskStatus ?? 'Pending');
+  const [planDate, setPlanDate] = useState(draft?.data.planDate ?? initialData?.PlanDate ?? todayIST());
+  const [muid, setMuid] = useState(draft?.data.muid ?? initialData?.MUID ?? '');
+  const [description, setDescription] = useState(draft?.data.description ?? initialData?.CheckPointDescription ?? '');
+  const [maxTime, setMaxTime] = useState<number | null>(draft?.data.maxTime ?? initialData?.MaxTimeMinutes ?? null);
+  const [assignee, setAssignee] = useState(draft?.data.assignee ?? initialData?.AssignedToEmployeeUID ?? '');
+  const [status, setStatus] = useState(draft?.data.status ?? initialData?.TaskStatus ?? 'Pending');
 
   // A task that a report has completed can no longer be edited
   const locked = isEdit && !!initialData?.CompletedByReportUID;
@@ -97,6 +116,7 @@ export function PlanForm({ initialData, isEdit = false }: PlanFormProps) {
         return;
       }
       toast.success(json.message || (isEdit ? 'Task plan updated' : 'Task planned'));
+      await drafts.discard();
       router.push('/app/maintenance-planning');
       router.refresh();
     } catch {
@@ -157,6 +177,8 @@ export function PlanForm({ initialData, isEdit = false }: PlanFormProps) {
         <div className="rounded-md border border-destructive/20 bg-destructive/10 p-4 text-sm font-medium text-destructive">{generalError}</div>
       )}
 
+      <DraftNotice isDraft={drafts.isDraft} gone={draftGone} missing={draftMissing} />
+
       <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-8 rounded-lg border bg-card p-4 sm:p-6 shadow-sm min-w-0 max-w-full">
         {isEdit && initialData && (
           <FormSection title="System Information" description="System-managed identifiers (read-only)">
@@ -201,7 +223,7 @@ export function PlanForm({ initialData, isEdit = false }: PlanFormProps) {
             <MachineCombobox
               id="MUID"
               value={muid}
-              selectedLabel={initialData ? machineLabel(initialData) : undefined}
+              selectedLabel={initialData ? machineLabel(initialData) : draftMachine ? machineLabel(draftMachine) : undefined}
               onSelect={(m) => { setMuid(m.MUID); clearError('MUID'); }}
               invalid={!!errors.MUID}
               disabled={disabledFor('MUID')}
@@ -299,7 +321,10 @@ export function PlanForm({ initialData, isEdit = false }: PlanFormProps) {
             <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => router.push('/app/maintenance-planning')}>
               Cancel
             </Button>
-            <Button type="submit" className="w-full sm:w-auto" disabled={loading || !!user?.ReadOnly}>
+            {!isEdit && !user?.ReadOnly && (
+              <SaveDraftButton saving={drafts.saving} disabled={loading} onClick={() => drafts.save(draftTitle(description.slice(0, 80), planDate && formatDateIST(planDate)), { planDate, muid, description, maxTime, assignee, status })} />
+            )}
+            <Button type="submit" className="w-full sm:w-auto" disabled={loading || drafts.saving || !!user?.ReadOnly}>
               {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
               {isEdit ? 'Save Changes' : 'Plan Task'}
             </Button>

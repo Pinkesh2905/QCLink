@@ -15,13 +15,22 @@ import { createEmployeeSchema, updateEmployeeSchema } from '@/validators/employe
 import { Loader2, History, ArrowLeft, Save, TriangleAlert } from 'lucide-react';
 import { formatDateTimeIST } from '@/lib/datetime';
 import type { EmployeeWithOwner } from '@/types/db';
+import { DraftNotice, SaveDraftButton } from '@/components/shared/draft-controls';
+import { useDraft } from '@/hooks/use-draft';
+import { draftTitle, type LoadedDraft } from '@/lib/drafts';
+
+export type EmployeeDraft = Record<'EmployeeName' | 'Email' | 'Department' | 'Designation' | 'Phone' | 'IsActive', string>;
 
 interface EmployeeFormProps {
+  /** A saved draft being finished */
+  draft?: LoadedDraft<EmployeeDraft> | null;
+  draftGone?: boolean;
   initialData?: EmployeeWithOwner & { HasLogin?: number };
   isEdit?: boolean;
 }
 
-export function EmployeeForm({ initialData, isEdit = false }: EmployeeFormProps) {
+export function EmployeeForm({ initialData, isEdit = false, draft, draftGone }: EmployeeFormProps) {
+  const drafts = useDraft<EmployeeDraft>('EmployeeMaster', draft);
   const router = useRouter();
   const { user } = useSession();
   const { isFieldDisabled } = useFieldPermissions();
@@ -37,6 +46,7 @@ export function EmployeeForm({ initialData, isEdit = false }: EmployeeFormProps)
     Designation: initialData?.Designation || '',
     Phone: initialData?.Phone || '',
     IsActive: initialData ? (initialData.IsActive ? 'true' : 'false') : 'true',
+    ...draft?.data,
   });
 
   const handleChange = (field: string, value: string) => {
@@ -102,6 +112,7 @@ export function EmployeeForm({ initialData, isEdit = false }: EmployeeFormProps)
       }
 
       toast.success(isEdit ? 'Employee updated successfully' : 'Employee created successfully');
+      await drafts.discard();
       router.push('/app/employee-master');
       router.refresh();
     } catch {
@@ -153,6 +164,8 @@ export function EmployeeForm({ initialData, isEdit = false }: EmployeeFormProps)
           </span>
         </div>
       )}
+
+      <DraftNotice isDraft={drafts.isDraft} gone={draftGone} />
 
       <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-8 rounded-lg border bg-card p-4 sm:p-6 shadow-sm min-w-0 max-w-full">
         {isEdit && initialData && (
@@ -280,7 +293,10 @@ export function EmployeeForm({ initialData, isEdit = false }: EmployeeFormProps)
           <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => router.push('/app/employee-master')}>
             Cancel
           </Button>
-          <Button type="submit" className="w-full sm:w-auto" disabled={loading || !!user?.ReadOnly}>
+          {!isEdit && !user?.ReadOnly && (
+            <SaveDraftButton saving={drafts.saving} disabled={loading} onClick={() => drafts.save(draftTitle(formData.EmployeeName, formData.Email), formData)} />
+          )}
+          <Button type="submit" className="w-full sm:w-auto" disabled={loading || drafts.saving || !!user?.ReadOnly}>
             {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
             {isEdit ? 'Save Changes' : 'Create Employee'}
           </Button>

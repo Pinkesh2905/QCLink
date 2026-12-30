@@ -1,5 +1,6 @@
 'use client';
 
+import { DraftList } from '@/components/shared/draft-list';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Plus } from 'lucide-react';
@@ -56,6 +57,8 @@ export default function PlanListPage() {
           )}
         </div>
       </div>
+
+      <DraftList module="MaintenancePlanning" newHref="/app/maintenance-planning/new" />
 
       <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
         {FILTERS.map((s) => (

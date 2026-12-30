@@ -1,5 +1,6 @@
 'use client';
 
+import { DraftList } from '@/components/shared/draft-list';
 import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { DataTable, type Column } from '@/components/shared/data-table';
@@ -62,6 +63,8 @@ export default function QCMasterListPage() {
           )}
         </div>
       </div>
+
+      <DraftList module="QCMaster" newHref="/app/qc-master/new" />
 
       <DataTable<QCMasterWithLookups>
         columns={columns}

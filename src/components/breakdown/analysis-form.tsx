@@ -31,12 +31,32 @@ import { analysisEffects } from '@/lib/breakdown-effects';
 import { todayIST } from '@/lib/plans';
 import { createAnalysisSchema, updateAnalysisSchema } from '@/validators/breakdown';
 import type { BreakdownAnalysis, BreakdownCompletion, BreakdownPreventiveAction } from '@/types/db';
+import { DraftNotice, SaveDraftButton } from '@/components/shared/draft-controls';
+import { useDraft } from '@/hooks/use-draft';
+import { draftTitle, type LoadedDraft } from '@/lib/drafts';
 
 const LIST = '/app/breakdown-analysis';
 
 export type AnalysisDetail = BreakdownAnalysis & { OwnerName?: string; actions: BreakdownPreventiveAction[] };
 
+export interface AnalysisDraft {
+  BDCUID: string;
+  status: string;
+  analysisRemark: string;
+  finalAction: string;
+  phenomenon: string;
+  symptom: string;
+  whys: string[];
+  rootCauseType: string;
+  rootCause: string;
+  actions: ActionDraft[];
+}
+
 interface AnalysisFormProps {
+  /** A saved draft being finished */
+  draft?: LoadedDraft<AnalysisDraft> | null;
+  draftGone?: boolean;
+  draftMissing?: string | null;
   initialData?: AnalysisDetail;
   /** A completion to start with (the "Analyse this breakdown" button) */
   preselectedCompletion?: BreakdownCompletion;
@@ -59,23 +79,24 @@ function completionLabel(completionDate: string, description: string, id: string
   return `${formatDMY(completionDate)} · ${text} (${id})`;
 }
 
-export function AnalysisForm({ initialData, preselectedCompletion }: AnalysisFormProps) {
+export function AnalysisForm({ initialData, preselectedCompletion, draft, draftGone, draftMissing }: AnalysisFormProps) {
+  const drafts = useDraft<AnalysisDraft>('BreakdownAnalysis', draft);
   const { user } = useSession();
   const { config, failed } = useBreakdownConfig();
   const { saving, errors, generalError, clearError, submit } = useRecordForm(LIST);
   const isEdit = !!initialData;
 
   const [completion, setCompletion] = useState<BreakdownCompletion | null>(preselectedCompletion ?? null);
-  const [status, setStatus] = useState(initialData?.AnalysisStatusKey ?? '');
-  const [analysisRemark, setAnalysisRemark] = useState(initialData?.AnalysisRemark ?? '');
-  const [finalAction, setFinalAction] = useState(initialData?.FinalActionKey ?? '');
-  const [phenomenon, setPhenomenon] = useState(initialData?.Phenomenon ?? '');
-  const [symptom, setSymptom] = useState(initialData?.Symptom ?? '');
-  const [whys, setWhys] = useState<string[]>([1, 2, 3, 4, 5].map((n) => initialData?.[`Why${n}` as 'Why1'] ?? ''));
-  const [rootCauseType, setRootCauseType] = useState(initialData?.RootCauseTypeKey ?? '');
-  const [rootCause, setRootCause] = useState(initialData?.RootCause ?? '');
+  const [status, setStatus] = useState(draft?.data.status ?? initialData?.AnalysisStatusKey ?? '');
+  const [analysisRemark, setAnalysisRemark] = useState(draft?.data.analysisRemark ?? initialData?.AnalysisRemark ?? '');
+  const [finalAction, setFinalAction] = useState(draft?.data.finalAction ?? initialData?.FinalActionKey ?? '');
+  const [phenomenon, setPhenomenon] = useState(draft?.data.phenomenon ?? initialData?.Phenomenon ?? '');
+  const [symptom, setSymptom] = useState(draft?.data.symptom ?? initialData?.Symptom ?? '');
+  const [whys, setWhys] = useState<string[]>(draft?.data.whys ?? [1, 2, 3, 4, 5].map((n) => initialData?.[`Why${n}` as 'Why1'] ?? ''));
+  const [rootCauseType, setRootCauseType] = useState(draft?.data.rootCauseType ?? initialData?.RootCauseTypeKey ?? '');
+  const [rootCause, setRootCause] = useState(draft?.data.rootCause ?? initialData?.RootCause ?? '');
   const [actions, setActions] = useState<ActionDraft[]>(
-    initialData?.actions.map((a) => ({
+    draft?.data.actions ?? initialData?.actions.map((a) => ({
       ActionPlan: a.ActionPlan ?? '',
       TargetDate: a.TargetDate ?? '',
       ActualDate: a.ActualDate ?? '',
@@ -128,6 +149,7 @@ export function AnalysisForm({ initialData, preselectedCompletion }: AnalysisFor
       values: isEdit ? values : { BDCUID: completion?.BDCUID ?? '', ...values },
       url: isEdit ? `/api/breakdown-analyses/${initialData.BDAUID}` : '/api/breakdown-analyses',
       method: isEdit ? 'PUT' : 'POST',
+      onSaved: drafts.discard,
     });
   };
 
@@ -173,6 +195,8 @@ export function AnalysisForm({ initialData, preselectedCompletion }: AnalysisFor
       )}
 
       <ErrorBanner message={generalError} />
+
+      <DraftNotice isDraft={drafts.isDraft} gone={draftGone} missing={draftMissing} />
 
       <form onSubmit={handleSubmit} noValidate className="space-y-6 sm:space-y-8 rounded-lg border bg-card p-4 sm:p-6 shadow-sm min-w-0 max-w-full">
         {isEdit && <SystemInfo idLabel="BDAUID" id={initialData.BDAUID} record={initialData} />}
@@ -353,7 +377,25 @@ export function AnalysisForm({ initialData, preselectedCompletion }: AnalysisFor
           />
         )}
 
-        <FormActions cancelHref={LIST} submitLabel={isEdit ? 'Save Changes' : 'Submit Analysis'} saving={saving} disabled={disabled} />
+        <FormActions
+          cancelHref={LIST}
+          submitLabel={isEdit ? 'Save Changes' : 'Submit Analysis'}
+          saving={saving || drafts.saving}
+          disabled={disabled}
+          extra={
+            !isEdit && !disabled && (
+              <SaveDraftButton
+                saving={drafts.saving}
+                disabled={saving}
+                onClick={() =>
+                  drafts.save(draftTitle(completion?.BDCUID, completion?.MachineName, analysisRemark.slice(0, 60)), {
+                    BDCUID: completion?.BDCUID ?? '', status, analysisRemark, finalAction, phenomenon, symptom, whys, rootCauseType, rootCause, actions,
+                  })
+                }
+              />
+            )
+          }
+        />
       </form>
     </div>
   );

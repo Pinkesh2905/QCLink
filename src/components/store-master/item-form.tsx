@@ -16,13 +16,22 @@ import { createItemSchema, updateItemSchema } from '@/validators/items';
 import { Loader2, History, ArrowLeft, Save } from 'lucide-react';
 import { formatDateTimeIST } from '@/lib/datetime';
 import type { ItemWithLookups } from '@/types/db';
+import { DraftNotice, SaveDraftButton } from '@/components/shared/draft-controls';
+import { useDraft } from '@/hooks/use-draft';
+import { draftTitle, type LoadedDraft } from '@/lib/drafts';
+
+export type ItemDraft = Record<'ItemName' | 'CategoryID' | 'UOMID' | 'SubCategoryID' | 'Make' | 'Size' | 'CurrentStock' | 'MPQ' | 'MinLevel', string>;
 
 interface ItemFormProps {
+  /** A saved draft being finished */
+  draft?: LoadedDraft<ItemDraft> | null;
+  draftGone?: boolean;
   initialData?: ItemWithLookups;
   isEdit?: boolean;
 }
 
-export function ItemForm({ initialData, isEdit = false }: ItemFormProps) {
+export function ItemForm({ initialData, isEdit = false, draft, draftGone }: ItemFormProps) {
+  const drafts = useDraft<ItemDraft>('StoreMaster', draft);
   const router = useRouter();
   const { user } = useSession();
   const { isFieldDisabled } = useFieldPermissions();
@@ -47,6 +56,7 @@ export function ItemForm({ initialData, isEdit = false }: ItemFormProps) {
     CurrentStock: initialData?.CurrentStock != null ? String(initialData.CurrentStock) : '',
     MPQ: initialData?.MPQ != null ? String(initialData.MPQ) : '',
     MinLevel: initialData?.MinLevel != null ? String(initialData.MinLevel) : '',
+    ...draft?.data,
   });
 
   const handleChange = (field: string, value: string) => {
@@ -118,6 +128,7 @@ export function ItemForm({ initialData, isEdit = false }: ItemFormProps) {
       }
 
       toast.success(isEdit ? 'Item updated successfully' : 'Item created successfully');
+      await drafts.discard();
       router.push('/app/store-master');
       router.refresh();
     } catch {
@@ -159,6 +170,8 @@ export function ItemForm({ initialData, isEdit = false }: ItemFormProps) {
           {generalError}
         </div>
       )}
+
+      <DraftNotice isDraft={drafts.isDraft} gone={draftGone} />
 
       <form onSubmit={handleSubmit} className="space-y-6 sm:space-y-8 rounded-lg border bg-card p-4 sm:p-6 shadow-sm min-w-0 max-w-full">
         {/* System Locked Fields (visible in edit mode) */}
@@ -382,7 +395,10 @@ export function ItemForm({ initialData, isEdit = false }: ItemFormProps) {
           <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => router.push('/app/store-master')}>
             Cancel
           </Button>
-          <Button type="submit" className="w-full sm:w-auto" disabled={loading || !!user?.ReadOnly}>
+          {!isEdit && !user?.ReadOnly && (
+            <SaveDraftButton saving={drafts.saving} disabled={loading} onClick={() => drafts.save(draftTitle(formData.ItemName, formData.Make), formData)} />
+          )}
+          <Button type="submit" className="w-full sm:w-auto" disabled={loading || drafts.saving || !!user?.ReadOnly}>
             {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
             {isEdit ? 'Save Changes' : 'Create Item'}
           </Button>

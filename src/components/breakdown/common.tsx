@@ -288,11 +288,14 @@ export function FormActions({
   submitLabel,
   saving,
   disabled,
+  extra,
 }: {
   cancelHref: string;
   submitLabel: string;
   saving: boolean;
   disabled?: boolean;
+  /** Shown between Cancel and Submit */
+  extra?: React.ReactNode;
 }) {
   const router = useRouter();
   return (
@@ -300,6 +303,7 @@ export function FormActions({
       <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => router.push(cancelHref)}>
         {disabled ? 'Back' : 'Cancel'}
       </Button>
+      {extra}
       {!disabled && (
         <Button type="submit" className="w-full sm:w-auto" disabled={saving}>
           {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Save className="mr-2 h-4 w-4" />}
