@@ -16,7 +16,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { FormSection } from '@/components/shared/form-section';
 import { HistoryModal } from '@/components/shared/history-modal';
-import { isTime, statusLabel, type BreakdownConfig, type Option } from '@/lib/breakdown';
+import { statusLabel, type BreakdownConfig, type Option } from '@/lib/breakdown';
 import { formatDateTimeIST } from '@/lib/datetime';
 import { cn } from '@/lib/utils';
 
@@ -119,51 +119,6 @@ export function ReadOnlyText({ label, value, className }: { label: string; value
     <Field label={label} className={className}>
       <div className="min-h-9 whitespace-pre-wrap break-words rounded-md border bg-muted px-3 py-2 text-sm text-muted-foreground">{value || '—'}</div>
     </Field>
-  );
-}
-
-/** A 24-hour "HH:mm" box. Typing 0730 gives 07:30, whatever the computer's clock format is. */
-export function TimeInput({
-  id,
-  value,
-  onChange,
-  disabled,
-  invalid,
-}: {
-  id?: string;
-  value: string;
-  onChange: (value: string) => void;
-  disabled?: boolean;
-  invalid?: boolean;
-}) {
-  return (
-    <Input
-      id={id}
-      value={value}
-      disabled={disabled}
-      aria-invalid={invalid || (value.length === 5 && !isTime(value))}
-      inputMode="numeric"
-      autoComplete="off"
-      placeholder="HH:mm"
-      maxLength={5}
-      onChange={(e) => {
-        const raw = e.target.value;
-        // "7:" is how someone types 07:, so keep their colon instead of regrouping the digits
-        if (/^\d:\d{0,2}$/.test(raw)) return onChange(`0${raw}`);
-        const digits = raw.replace(/\D/g, '').slice(0, 4);
-        if (raw.endsWith(':') && digits.length === 2) return onChange(`${digits}:`);
-        // "930" can only mean 9:30, as there is no hour 93
-        const hourDigits = digits.length === 3 && Number(digits.slice(0, 2)) > 23 ? 1 : 2;
-        onChange(digits.length > 2 ? `${digits.slice(0, hourDigits)}:${digits.slice(hourDigits)}` : digits);
-      }}
-      onBlur={() => {
-        const digits = value.replace(/\D/g, '');
-        if (!digits || isTime(value)) return;
-        const padded = digits.length <= 2 ? `${digits.padStart(2, '0')}00` : digits.padStart(4, '0');
-        const next = `${padded.slice(0, 2)}:${padded.slice(2)}`;
-        if (isTime(next)) onChange(next);
-      }}
-    />
   );
 }
 

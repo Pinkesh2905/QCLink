@@ -6,6 +6,7 @@ import { SearchCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Textarea } from '@/components/ui/textarea';
+import { TimePicker } from '@/components/ui/time-picker';
 import { EmployeeSelect } from '@/components/shared/employee-select';
 import { FormSection } from '@/components/shared/form-section';
 import { RemoteCombobox } from '@/components/shared/remote-combobox';
@@ -24,7 +25,6 @@ import {
   ReadOnlyField,
   ReadOnlyText,
   SystemInfo,
-  TimeInput,
   useBreakdownConfig,
   withSaved,
 } from './common';
@@ -274,7 +274,7 @@ export function CompletionForm({ initialData, preselectedRequest, analysisUID, c
             />
           </Field>
           <Field label="Work Start Time" htmlFor="WorkStartTime" required error={errors.WorkStartTime || fit.WorkStartTime}>
-            <TimeInput
+            <TimePicker
               id="WorkStartTime"
               value={workStart}
               onChange={(v) => { setWorkStart(v); clearError('WorkStartTime'); }}
@@ -283,7 +283,7 @@ export function CompletionForm({ initialData, preselectedRequest, analysisUID, c
             />
           </Field>
           <Field label="BD Completion Time" htmlFor="CompletionTime" required error={errors.CompletionTime || fit.CompletionTime}>
-            <TimeInput
+            <TimePicker
               id="CompletionTime"
               value={completionTime}
               onChange={(v) => { setCompletionTime(v); clearError('CompletionTime'); clearError('WorkStartTime'); }}

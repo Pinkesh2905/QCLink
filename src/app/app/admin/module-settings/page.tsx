@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { TimeInput } from '@/components/breakdown/common';
+import { TimePicker } from '@/components/ui/time-picker';
 import { OPTION_LISTS, isTime, type BreakdownConfig, type ListKey } from '@/lib/breakdown';
 
 interface Company {
@@ -141,7 +141,7 @@ export default function ModuleSettingsPage() {
               ).map(([key, label]) => (
                 <div key={key} className="space-y-2">
                   <Label htmlFor={`cutoff-${key}`}>{label}</Label>
-                  <TimeInput
+                  <TimePicker
                     id={`cutoff-${key}`}
                     value={current.cutoffs[key]}
                     onChange={(v) => setLoaded((prev) => prev && { ...prev, cutoffs: { ...prev.cutoffs, [key]: v } })}

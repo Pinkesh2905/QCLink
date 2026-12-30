@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { DatePicker } from '@/components/ui/date-picker';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { TimePicker } from '@/components/ui/time-picker';
 import { EmployeeSelect } from '@/components/shared/employee-select';
 import { FormSection } from '@/components/shared/form-section';
 import { MachineCombobox } from '@/components/shared/machine-combobox';
@@ -23,7 +24,6 @@ import {
   OptionSelect,
   ReadOnlyField,
   SystemInfo,
-  TimeInput,
   useBreakdownConfig,
   withSaved,
 } from './common';
@@ -205,12 +205,12 @@ export function RequestForm({ initialData, completionUID, canComplete }: Request
           )}
         </FormSection>
 
-        <FormSection title="Date and time" description="24-hour times, for example 07:30 or 22:15">
+        <FormSection title="Date and time" description="24-hour clock, for example 07:30 or 22:15">
           <Field label="Date" htmlFor="BDDate" required error={errors.BDDate}>
             <DatePicker id="BDDate" value={date} onChange={(v) => { setDate(v); clearError('BDDate'); }} max={todayIST()} placeholder="Select date" disabled={disabled} />
           </Field>
           <Field label="Start Time" htmlFor="StartTime" required error={errors.StartTime}>
-            <TimeInput id="StartTime" value={startTime} onChange={(v) => { setStartTime(v); clearError('StartTime'); }} disabled={disabled} invalid={!!errors.StartTime} />
+            <TimePicker id="StartTime" value={startTime} onChange={(v) => { setStartTime(v); clearError('StartTime'); }} disabled={disabled} invalid={!!errors.StartTime} />
           </Field>
           <Field label="Shift" htmlFor="Shift" required error={errors.Shift}>
             <OptionSelect
@@ -224,7 +224,7 @@ export function RequestForm({ initialData, completionUID, canComplete }: Request
           </Field>
           {showEnd && (
             <Field label="End Time" htmlFor="EndTime" required error={errors.EndTime}>
-              <TimeInput id="EndTime" value={endTime} onChange={(v) => { setEndTime(v); clearError('EndTime'); }} disabled={disabled} invalid={!!errors.EndTime} />
+              <TimePicker id="EndTime" value={endTime} onChange={(v) => { setEndTime(v); clearError('EndTime'); }} disabled={disabled} invalid={!!errors.EndTime} />
             </Field>
           )}
           {showArrival && (
@@ -242,7 +242,7 @@ export function RequestForm({ initialData, completionUID, canComplete }: Request
                 />
               </Field>
               <Field label="Maintenance Person Arrival Time" htmlFor="ArrivalTime" error={errors.ArrivalTime || arrival.ArrivalTime}>
-                <TimeInput
+                <TimePicker
                   id="ArrivalTime"
                   value={arrivalTime}
                   onChange={(v) => { setArrivalTime(v); clearError('ArrivalTime'); }}
