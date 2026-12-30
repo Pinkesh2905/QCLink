@@ -13,12 +13,16 @@ const titleMap: Record<string, string> = {
   '/app/maintenance-checklist': 'Maintenance Checklist Master',
   '/app/maintenance-planning': 'Maintenance Task Planning',
   '/app/maintenance-reporting': 'Maintenance Task Reporting',
+  '/app/breakdown-request': 'Breakdown Request',
+  '/app/breakdown-completion': 'Breakdown Completion',
+  '/app/breakdown-analysis': 'Breakdown Analysis',
   '/app/inspection-report': 'Inspection Reports',
   '/app/subscription': 'Subscription',
   '/app/admin/companies': 'Companies',
   '/app/admin/users': 'User Directory',
   '/app/admin/master-data': 'Master Data Manager',
   '/app/admin/audit-log': 'Audit Log',
+  '/app/admin/module-settings': 'Module Settings',
 };
 
 function getPageTitle(pathname: string): string {
@@ -27,7 +31,7 @@ function getPageTitle(pathname: string): string {
   if (pathname.endsWith('/new')) {
     const base = pathname.replace('/new', '');
     const baseTitle = titleMap[base];
-    if (baseTitle) return `New ${baseTitle.replace(/s$/, '')}`;
+    if (baseTitle) return `New ${baseTitle.replace(/Reports$/, 'Report')}`;
   }
 
   for (const [path, title] of Object.entries(titleMap)) {

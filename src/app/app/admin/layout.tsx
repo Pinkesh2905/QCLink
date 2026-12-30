@@ -3,7 +3,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import { getCurrentUser } from '@/lib/session';
 import { Button } from '@/components/ui/button';
-import { Building2, Users, Database, FileClock, Shield } from 'lucide-react';
+import { Building2, Users, Database, FileClock, Shield, SlidersHorizontal } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Admin Panel',
@@ -51,6 +51,12 @@ export default async function AdminLayout({
             <Link href="/app/admin/master-data">
               <Database className="mr-1.5 h-3.5 w-3.5" />
               Master Data
+            </Link>
+          </Button>
+          <Button variant="outline" size="sm" className="text-xs justify-center" asChild>
+            <Link href="/app/admin/module-settings">
+              <SlidersHorizontal className="mr-1.5 h-3.5 w-3.5" />
+              Module Settings
             </Link>
           </Button>
           <Button variant="outline" size="sm" className="text-xs justify-center" asChild>

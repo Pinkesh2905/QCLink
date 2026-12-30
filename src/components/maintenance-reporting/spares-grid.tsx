@@ -14,6 +14,8 @@ export interface SpareDraft {
   GroupName: string | null;
   UOMName: string | null;
   Qty: number | null;
+  /** Stock when the item was picked (null = the item has no stock figure) */
+  CurrentStock?: number | null;
 }
 
 export const emptySpare = (): SpareDraft => ({ ItemUID: '', ItemName: '', CategoryName: null, GroupName: null, UOMName: null, Qty: null });
@@ -24,9 +26,20 @@ interface SparesGridProps {
   /** Error messages keyed like "Spares.1.Qty" */
   errors?: Record<string, string>;
   disabled?: boolean;
+  /** Shown while there are no rows */
+  emptyText?: string;
+  /** List the Store Master items A–Z */
+  sortByName?: boolean;
 }
 
-export function SparesGrid({ rows, onChange, errors = {}, disabled = false }: SparesGridProps) {
+export function SparesGrid({
+  rows,
+  onChange,
+  errors = {},
+  disabled = false,
+  emptyText = 'No spares used. Add a row for each spare part or consumable used on this task.',
+  sortByName,
+}: SparesGridProps) {
   const maxReached = rows.length >= MAX_SPARES;
   const err = (i: number, field: string) => errors[`Spares.${i}.${field}`];
   // an item picked twice: shown on the later row the moment it is picked
@@ -47,7 +60,7 @@ export function SparesGrid({ rows, onChange, errors = {}, disabled = false }: Sp
 
       {rows.length === 0 && (
         <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-          No spares used. Add a row for each spare part or consumable used on this task.
+          {emptyText}
         </p>
       )}
 
@@ -88,9 +101,11 @@ export function SparesGrid({ rows, onChange, errors = {}, disabled = false }: Sp
                       CategoryName: item.CategoryName ?? null,
                       GroupName: item.SubCategoryName ?? null,
                       UOMName: item.UOMName ?? null,
+                      CurrentStock: item.CurrentStock == null ? item.CurrentStock : Number(item.CurrentStock),
                     })
                   }
                   disabled={disabled}
+                  sortByName={sortByName}
                   placeholder="Select an item from the Store Master…"
                 />
                 {row.ItemUID && (row.CategoryName || row.GroupName) && (

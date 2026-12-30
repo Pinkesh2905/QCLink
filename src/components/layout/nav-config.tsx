@@ -10,6 +10,9 @@ import {
   ListChecks,
   CalendarClock,
   Wrench,
+  TriangleAlert,
+  CircleCheckBig,
+  SearchCheck,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -46,6 +49,9 @@ export const NAV_ITEMS: NavItem[] = [
   { label: 'Maintenance Checklist', shortLabel: 'Checklists', href: '/app/maintenance-checklist', icon: ListChecks, module: 'MaintenanceChecklist', mobile: 'more' },
   { label: 'Maintenance Planning', shortLabel: 'Planning', href: '/app/maintenance-planning', icon: CalendarClock, module: 'MaintenancePlanning', mobile: 'more' },
   { label: 'Maintenance Reporting', shortLabel: 'Reporting', href: '/app/maintenance-reporting', icon: Wrench, module: 'MaintenanceReporting', mobile: 'more' },
+  { label: 'Breakdown Request', shortLabel: 'BD Request', href: '/app/breakdown-request', icon: TriangleAlert, module: 'BreakdownRequest', mobile: 'more' },
+  { label: 'Breakdown Completion', shortLabel: 'BD Completion', href: '/app/breakdown-completion', icon: CircleCheckBig, module: 'BreakdownCompletion', mobile: 'more' },
+  { label: 'Breakdown Analysis', shortLabel: 'BD Analysis', href: '/app/breakdown-analysis', icon: SearchCheck, module: 'BreakdownAnalysis', mobile: 'more' },
   { label: 'Subscription', shortLabel: 'Subscription', href: '/app/subscription', icon: CreditCard, userOnly: true, mobile: 'more' },
   { label: 'Admin Panel', shortLabel: 'Admin', href: '/app/admin/companies', icon: Shield, adminOnly: true, mobile: 'more' },
 ];

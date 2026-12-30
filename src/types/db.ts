@@ -476,3 +476,141 @@ export interface CompanyWithStats extends Company {
 export interface UserWithCompany extends SafeUser {
   CompanyName: string | null;
 }
+
+// ---------------------------------------------------------------------------
+// Breakdown modules (migration 006). "…Key" is the stable value rules match on;
+// "…Label" is the name the option had when the record was saved.
+// ---------------------------------------------------------------------------
+
+export interface BreakdownRequest extends MachineRef {
+  CompanyID: number;
+  BDRUID: string;          // e.g. "BDREQ01"
+  EntryOfKey: string;
+  EntryOfLabel: string;
+  CriticalityKeys: string | null;    // comma separated
+  CriticalityLabels: string | null;
+  BDDate: string;
+  StartTime: string;
+  ShiftKey: string;
+  ShiftLabel: string;
+  EndTime: string | null;
+  ArrivalDate: string | null;
+  ArrivalTime: string | null;
+  ReasonKey: string | null;
+  ReasonLabel: string | null;
+  OtherReason: string | null;
+  Nature: string;
+  RaisedByEmployeeUID: string;
+  RaisedByName: string;
+  UnderDate: string;
+  DurationMinutes: number;
+  Status: string;          // SUBMITTED | COMPLETED
+  OwnerUserID: number;
+  CreatedAt: Date;
+  UpdatedAt: Date;
+}
+
+interface MachineRef {
+  MUID: string;
+  MachineName: string;
+  MachineIdNo: string;
+  Department: string;
+}
+
+export interface BreakdownCompletion {
+  CompanyID: number;
+  BDCUID: string;          // e.g. "BDC01"
+  BDRUID: string;
+  CategoryKey: string;
+  CategoryLabel: string;
+  CompletionDate: string;
+  WorkStartTime: string;
+  CompletionTime: string;
+  MachineName: string;
+  MachineIdNo: string;
+  Department: string;
+  RequestDate: string;
+  RequestStartTime: string;
+  RequestUnderDate: string;
+  ShiftKey: string;
+  ShiftLabel: string;
+  CriticalityKeys: string | null;
+  CriticalityLabels: string | null;
+  ArrivalDate: string | null;
+  ArrivalTime: string | null;
+  BreakdownDescription: string;
+  DoneByEmployeeUID: string;
+  DoneByName: string;
+  CompletionRemark: string;
+  Remark: string | null;
+  MachineConditionKey: string;
+  MachineConditionLabel: string;
+  UnderDate: string;
+  DurationMinutes: number;
+  Status: string;          // SUBMITTED | IN_PROGRESS | ANALYSIS_DONE
+  OwnerUserID: number;
+  CreatedAt: Date;
+  UpdatedAt: Date;
+}
+
+export interface BreakdownSpare {
+  SrNo: number;
+  ItemUID: string;
+  ItemName: string;
+  UOMName: string | null;
+  Qty: number;
+  /** 1 when this quantity was taken out of the item's stock */
+  StockDeducted?: number;
+}
+
+export interface BreakdownPreventiveAction {
+  SrNo: number;
+  ActionPlan: string | null;
+  TargetDate: string | null;
+  ActualDate: string | null;
+  ResponsibleEmployeeUID: string | null;
+  ResponsibleName: string | null;
+  CompletionDetails: string | null;
+}
+
+export interface BreakdownAnalysis {
+  CompanyID: number;
+  BDAUID: string;          // e.g. "BDA01"
+  BDCUID: string;
+  BDRUID: string;
+  AnalysisStatusKey: string;
+  AnalysisStatusLabel: string;
+  RequestDate: string;
+  RequestStartTime: string;
+  UnderDate: string;
+  CriticalityKeys: string | null;
+  CriticalityLabels: string | null;
+  MachineName: string;
+  MachineIdNo: string;
+  Department: string;
+  CompletionDate: string;
+  WorkStartTime: string;
+  CompletionTime: string;
+  DurationMinutes: number;
+  DoneByName: string;
+  MachineConditionLabel: string;
+  BreakdownDescription: string;
+  CompletionRemark: string;
+  Remark: string | null;
+  AnalysisRemark: string;
+  FinalActionKey: string;
+  FinalActionLabel: string;
+  Phenomenon: string;
+  Symptom: string;
+  Why1: string | null;
+  Why2: string | null;
+  Why3: string | null;
+  Why4: string | null;
+  Why5: string | null;
+  RootCauseTypeKey: string | null;
+  RootCauseTypeLabel: string | null;
+  RootCause: string | null;
+  OwnerUserID: number;
+  CreatedAt: Date;
+  UpdatedAt: Date;
+}

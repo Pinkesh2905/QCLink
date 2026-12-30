@@ -119,6 +119,37 @@ export const MODULES = [
     readDependencies: ['MaintenancePlanning', 'MachineMaster', 'EmployeeMaster', 'StoreMaster'],
     defaultForNewCompanies: false,
   },
+  // ---- Breakdown modules ----
+  {
+    code: 'BreakdownRequest',
+    label: 'Breakdown Request',
+    description: 'Raise a breakdown, self-resolved stoppage or no-production entry',
+    href: '/app/breakdown-request',
+    apiPrefixes: ['/api/breakdown-requests'],
+    auditTables: ['BreakdownRequests'],
+    readDependencies: ['MachineMaster', 'EmployeeMaster'],
+    defaultForNewCompanies: false,
+  },
+  {
+    code: 'BreakdownCompletion',
+    label: 'Breakdown Completion',
+    description: 'Record how a breakdown was fixed, with the spares used',
+    href: '/app/breakdown-completion',
+    apiPrefixes: ['/api/breakdown-completions'],
+    auditTables: ['BreakdownCompletions'],
+    readDependencies: ['BreakdownRequest', 'EmployeeMaster', 'StoreMaster'],
+    defaultForNewCompanies: false,
+  },
+  {
+    code: 'BreakdownAnalysis',
+    label: 'Breakdown Analysis',
+    description: 'Why-why analysis and preventive actions for a completed breakdown',
+    href: '/app/breakdown-analysis',
+    apiPrefixes: ['/api/breakdown-analyses'],
+    auditTables: ['BreakdownAnalyses'],
+    readDependencies: ['BreakdownCompletion', 'EmployeeMaster'],
+    defaultForNewCompanies: false,
+  },
 ] as const satisfies readonly ModuleDef[];
 
 export type ModuleCode = (typeof MODULES)[number]['code'];

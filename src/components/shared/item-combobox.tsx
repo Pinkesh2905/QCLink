@@ -17,6 +17,8 @@ interface ItemComboboxProps {
   disabled?: boolean;
   placeholder?: string;
   className?: string;
+  /** List the items A–Z (otherwise the newest come first) */
+  sortByName?: boolean;
 }
 
 export function ItemCombobox({
@@ -26,19 +28,24 @@ export function ItemCombobox({
   disabled = false,
   placeholder = 'Select an item...',
   className,
+  sortByName = false,
 }: ItemComboboxProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [items, setItems] = useState<ItemWithLookups[]>([]);
   const [loading, setLoading] = useState(false);
-  const [selectedLabel, setSelectedLabel] = useState('');
+  // The label is kept with the item it belongs to: a row that now holds another item (one above it was
+  // removed) must not keep showing the old name
+  const [selected, setSelected] = useState<{ id: string; label: string } | null>(null);
+  const selectedLabel = selected && selected.id === value ? selected.label : '';
 
   const debouncedSearch = useDebounce(search, 300);
 
   const fetchItems = useCallback(async (query: string) => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/items?search=${encodeURIComponent(query)}&pageSize=20`);
+      const order = sortByName ? '&sortBy=ItemName&sortOrder=asc' : '';
+      const res = await fetch(`/api/items?search=${encodeURIComponent(query)}&pageSize=20${order}`);
       if (res.ok) {
         const json = await res.json();
         setItems(json.data);
@@ -48,7 +55,7 @@ export function ItemCombobox({
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [sortByName]);
 
   useEffect(() => {
     if (open) {
@@ -58,25 +65,22 @@ export function ItemCombobox({
 
   // If value is set initially or externally, resolve its label if possible
   useEffect(() => {
-    if (!value) {
-      setSelectedLabel('');
-      return;
-    }
+    if (!value || selected?.id === value) return;
     const found = items.find((i) => i.ItemUID === value);
     if (found) {
-      setSelectedLabel(`${found.ItemName} (${found.ItemUID})`);
-    } else if (!selectedLabel) {
+      setSelected({ id: value, label: `${found.ItemName} (${found.ItemUID})` });
+    } else {
       // Fetch item detail to display label if not in list
       fetch(`/api/items/${encodeURIComponent(value)}`)
         .then((res) => (res.ok ? res.json() : null))
         .then((item: ItemWithLookups | null) => {
           if (item) {
-            setSelectedLabel(`${item.ItemName} (${item.ItemUID})`);
+            setSelected({ id: item.ItemUID, label: `${item.ItemName} (${item.ItemUID})` });
           }
         })
         .catch(() => {});
     }
-  }, [value, items, selectedLabel]);
+  }, [value, items, selected]);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -129,7 +133,7 @@ export function ItemCombobox({
                   value === item.ItemUID && 'bg-accent/50 font-medium'
                 )}
                 onClick={() => {
-                  setSelectedLabel(`${item.ItemName} (${item.ItemUID})`);
+                  setSelected({ id: item.ItemUID, label: `${item.ItemName} (${item.ItemUID})` });
                   onSelect({ ItemUID: item.ItemUID, ItemName: item.ItemName });
                   onSelectFull?.(item);
                   setOpen(false);
